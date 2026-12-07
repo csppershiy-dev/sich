@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Майстерня «Січ» — каталог</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Marck+Script&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: коротко, впевнено, без виправдань — майстерня, що знає свою справу
    IDEA: каталог майстерні — розділи як ящики з інструментом; відкриваєш ящик і бачиш позиції з цінами
@@ -177,6 +177,12 @@ html{scroll-padding-top:76px}
 @media(prefers-reduced-motion:reduce){.cat{transition:none}.cat:hover{transform:none}}
 .m-coat{background:#222 url("img/coat.jpg") center/cover no-repeat}
 .m-metal{background:#111 url("img/metal.jpg") center/cover no-repeat}
+.cat-k{grid-column:1/-1;flex-direction:row}
+.cat-k .cimg{flex:0 0 54%;height:auto;min-height:260px;background:#fff url("img/k-hero.jpg") center/contain no-repeat;background-origin:content-box;padding:16px 22px}
+.cat-k .cbody{justify-content:center;padding:28px 30px;gap:10px}
+.cat-k .cbody h2{font-size:clamp(30px,3.6vw,44px)}
+.cat-k .cgo{flex:none;align-self:flex-start;margin-top:8px;padding:13px 22px;border-radius:99px;background:var(--gold);color:#1a1409}
+@media(max-width:860px){.cat-k{flex-direction:column}.cat-k .cimg{flex:none;height:200px;min-height:0;padding:10px 14px}.cat-k .cbody{padding:20px 22px 22px}}
 #v-order .back{margin-bottom:22px;background:var(--bg)}
 .m-goldtex{background:#b07e22 url("img/gold.jpg") center/cover no-repeat}
 .cpick{font:inherit;color:inherit;background:transparent;text-align:left;cursor:pointer;width:100%;min-height:52px;position:relative}
@@ -217,109 +223,112 @@ html{scroll-padding-top:76px}
         <div class="coin-in"><img class="face" src="img/logo.webp" alt="" width="480" height="480"><img class="face face-b" src="img/logo-gold.webp" alt="" width="480" height="480"></div>
       </div>
       <div><h1>Майстерня «Січ»</h1>
-      <p class="lead">Покриття, робота з металом і тюнінг зброї. Оберіть, що вас цікавить.</p>
-      <a class="cbtn" href="#konstruktor">Приміряти покриття й гравіювання →</a></div>
+      <p class="lead">Покриття, робота з металом і тюнінг зброї. Оберіть, що вас цікавить.</p></div>
     </div>
   </div></header>
 
   <section class="band"><div class="wrap">
     <div class="cats">
+      <a class="cat cat-k" href="#konstruktor"><div class="cimg"></div><div class="cbody"><h2>Конструктор</h2><p>Оберіть модель і приміряйте оксидування, золото чи Cerakote на реальному фото пістолета.</p><span class="cgo">Відкрити конструктор →</span></div></a>
       <a class="cat" href="#coatings"><div class="cimg m-coat"></div><div class="cbody"><h2>Покриття</h2><p>Оксидування, Cerakote, золочення 24K</p><span class="cgo">Обрати покриття →</span></div></a>
       <a class="cat" href="#metal"><div class="cimg m-metal"></div><div class="cbody"><h2>Робота з металом</h2><p>Лазерне та ручне гравіювання</p><span class="cgo">Дивитися роботи →</span></div></a>
       <a class="cat" href="#tuning"><div class="cimg m-tune"></div><div class="cbody"><h2>Тюнінг</h2><p>Підбір, наявність та встановлення</p><span class="cgo">Детальніше →</span></div></a>
     </div>
   </div></section>
+</div>
 
-  <!-- КОНСТРУКТОР -->
-  <style>
-  #konstruktor{background:var(--panel);scroll-margin-top:66px}
-  #konstruktor .k-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;margin-bottom:18px}
-  #konstruktor .k-head p{margin:0;color:var(--mute)}
-  .k-badge{font-size:13px;font-weight:700;color:#1a1409;background:var(--gold);border-radius:99px;padding:3px 10px;white-space:nowrap;margin-right:6px}
-  .k-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:start}
-  .k-stage{position:sticky;top:78px;margin:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
-  .k-stage canvas{display:block;width:100%;height:auto;aspect-ratio:1620/1200}
-  .k-bar{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid #e6e5e0;background:#fafaf8;color:#3b3f45;font-size:14px}
-  .k-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .k-cmp{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid #d6d4cc;background:#fff;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer;color:#16181b;user-select:none;-webkit-user-select:none}
-  .k-load{position:absolute;inset:0;display:grid;place-items:center;color:#5b6470;font-weight:600;background:#fff}
-  .k-ctl{display:grid;gap:20px}
-  .k-blk h3{font-size:19px;margin-bottom:10px;display:flex;align-items:baseline;gap:10px}
-  .k-blk h3 small{font-size:13px;font-weight:600;color:var(--mute)}
-  .k-row{display:flex;flex-wrap:wrap;gap:8px}
-  .k-pill{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px/1.3 Manrope,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left}
-  .k-pill[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
-  .k-pill:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-  .k-pill i{width:22px;height:22px;border-radius:6px;flex:none;background:var(--c);box-shadow:inset 0 0 0 1px rgba(127,127,127,.4)}
-  .k-parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-  .k-parts .k-pill{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px;font-size:14px}
-  .k-parts .k-pill span{font-size:12px;color:var(--mute);font-weight:600;line-height:1.25}
-  .k-parts .k-pill span:first-child{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;font-weight:700}
-  .k-parts .k-pill span i{width:16px;height:16px}
-  .k-fl{font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 6px}
-  .k-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-  .k-sw .k-pill{font-size:14px;padding:6px 10px}
-  .k-sw .k-pill b{display:block;font-size:12px;color:var(--mute)}
-  .k-pats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
-  .k-pats .k-pill{flex-direction:column;align-items:stretch;padding:6px}
-  .k-pats canvas{width:100%;height:34px;border-radius:7px;background:#25272b;display:block}
-  .k-txt{display:grid;gap:8px;margin-top:10px}
-  .k-txt input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
-  .k-hint{font-size:13px;color:var(--mute);margin:8px 0 0}
-  .k-sum{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px}
-  .k-sum dl{margin:0 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
-  .k-sum dt{color:var(--mute);font-weight:600}
-  .k-sum dd{margin:0;font-weight:700}
-  .k-go{min-height:48px;padding:0 22px;border:0;border-radius:99px;background:var(--gold);color:#1a1409;font:800 16px Manrope,system-ui,sans-serif;cursor:pointer}
-  .k-go:hover{filter:brightness(1.08)}
-  @media(max-width:860px){.k-grid{grid-template-columns:minmax(0,1fr);gap:16px}.k-stage{top:66px;z-index:5;border-radius:0 0 14px 14px;margin:0 calc(-1*max(5vw,16px));border-left:0;border-right:0;box-shadow:0 8px 18px -14px rgba(0,0,0,.5)}.k-stage canvas{max-height:38vh;object-fit:contain}.k-bar{padding:6px 12px;font-size:13px}.k-cmp{min-height:38px}.k-sw{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}.k-sw .k-pill{font-size:13px;padding:6px 8px;gap:6px}}
-  @media(max-width:480px){.k-parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  </style>
-  <section class="band" id="konstruktor"><div class="wrap">
-    <div class="k-head">
-      <h2>Конструктор: приміряйте покриття й гравіювання</h2>
-      <p><span class="k-badge">Форт-12</span>Реальне фото. Інші моделі додаємо.</p>
-    </div>
+<!-- КОНСТРУКТОР -->
+<style>
+#v-konstruktor{background:var(--panel)}
+#v-konstruktor .back{background:var(--bg)}
+.k-models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:6px}
+.k-model{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
+.k-model img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#fff}
+.k-model span{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 16px 14px;font-weight:800;font-size:19px}
+.k-model small{font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+.k-model:hover:not([disabled]),.k-model:focus-visible{border-color:var(--gold);transform:translateY(-2px);outline:none}
+.k-model[disabled]{cursor:default}
+.k-model[disabled] img{opacity:.45;filter:grayscale(1)}
+.k-model[disabled] small{color:var(--mute)}
+@media(max-width:760px){.k-models{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.k-model span{font-size:16px;padding:10px 12px 12px;flex-direction:column;gap:2px}}
+@media(prefers-reduced-motion:reduce){.k-model{transition:none}.k-model:hover{transform:none}}
+.k-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;align-items:start}
+.k-stage{position:sticky;top:78px;margin:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.k-stage canvas{display:block;width:100%;height:auto;aspect-ratio:1620/1200}
+.k-bar{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid #e6e5e0;background:#fafaf8;color:#3b3f45;font-size:14px}
+.k-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-cmp{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid #d6d4cc;background:#fff;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer;color:#16181b;user-select:none;-webkit-user-select:none}
+.k-load{position:absolute;inset:0;display:grid;place-items:center;color:#5b6470;font-weight:600;background:#fff}
+.k-ctl{display:grid;gap:22px}
+.k-mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.k-mrow b{font-size:22px}
+.k-link{background:none;border:0;padding:8px 0;min-height:44px;color:var(--gold);font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.k-q{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 8px}
+.k-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:5px}
+.k-tab{min-height:48px;border:0;border-radius:10px;background:none;color:var(--ink);font:800 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.k-tab[aria-selected=true]{background:var(--gold);color:#1a1409}
+.k-opts{display:grid;gap:8px}
+.k-opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;text-align:left;padding:12px 14px;min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.k-opt i{grid-row:span 2;width:34px;height:34px;border-radius:9px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+.k-opt b{font-size:16px}
+.k-opt span{font-size:13px;color:var(--mute);line-height:1.35}
+.k-opt[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.k-part{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:12px 14px}
+.k-part h4{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.k-part h4 span{font-size:13px;color:var(--mute);font-weight:600}
+.k-sws{display:flex;flex-wrap:wrap;gap:8px}
+.k-sw{width:40px;height:40px;border-radius:50%;border:2px solid transparent;padding:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(127,127,127,.4);cursor:pointer}
+.k-sw[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--bg) inset,inset 0 0 0 1px rgba(127,127,127,.4)}
+.k-sw.none{background:var(--panel);position:relative}
+.k-sw.none::after{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;background:var(--mute);transform:rotate(-45deg)}
+.k-seg{display:flex;flex-wrap:wrap;gap:8px}
+.k-seg button{min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 15px Manrope,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.k-seg button i{width:18px;height:18px;border-radius:50%;background:var(--c)}
+.k-seg button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.k-note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.k-note a{color:var(--gold);font-weight:700}
+.k-sum{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px}
+.k-sum h3{margin-bottom:10px}
+.k-sum dl{margin:0 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
+.k-sum dt{color:var(--mute);font-weight:600}
+.k-sum dd{margin:0;font-weight:700}
+.k-go{min-height:50px;padding:0 24px;border:0;border-radius:99px;background:var(--gold);color:#1a1409;font:800 16px Manrope,system-ui,sans-serif;cursor:pointer}
+.k-go:hover{filter:brightness(1.08)}
+#v-konstruktor button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:860px){.k-grid{grid-template-columns:minmax(0,1fr);gap:16px}.k-stage{top:66px;z-index:5;border-radius:0 0 14px 14px;margin:0 calc(-1*max(5vw,16px));border-left:0;border-right:0;box-shadow:0 8px 18px -14px rgba(0,0,0,.5)}.k-stage canvas{max-height:36vh;object-fit:contain}.k-bar{padding:6px 12px;font-size:13px}.k-cmp{min-height:38px}.k-tab{font-size:14px}}
+</style>
+<section class="view band" id="v-konstruktor"><div class="wrap">
+  <a class="back" href="#home">← На головну</a>
+  <h1>Конструктор</h1>
+  <div id="k-step1">
+    <p class="sub">Оберіть модель — і приміряйте оксидування, золото чи Cerakote на реальному фото.</p>
+    <div class="k-models" id="kmodels"></div>
+  </div>
+  <div id="k-step2" hidden>
+    <p class="sub">Оберіть, що робимо, — і дивіться результат на фото.</p>
     <div class="k-grid">
       <figure class="k-stage">
-        <canvas id="kcv" width="1620" height="1200" aria-label="Форт-12 з обраним покриттям і гравіюванням"></canvas>
+        <canvas id="kcv" width="1620" height="1200" aria-label="Пістолет з обраним покриттям"></canvas>
         <div class="k-load" id="kload">Завантажую фото…</div>
         <figcaption class="k-bar"><span id="kcap">Заводський вигляд</span><button class="k-cmp" id="kcmp" type="button" aria-label="Утримуйте, щоб побачити оригінал">Оригінал</button></figcaption>
       </figure>
       <div class="k-ctl">
-        <div class="k-blk"><h3>Готові варіанти</h3><div class="k-row" id="kpre"></div></div>
-        <div class="k-blk">
-          <h3>Покриття <small>оберіть деталь</small></h3>
-          <div class="k-parts" id="kparts"></div>
-          <p class="k-fl" id="kflab">Метал</p>
-          <div class="k-row" id="kmetal"></div>
-          <p class="k-fl">Cerakote</p>
-          <div class="k-sw" id="kcera"></div>
-          <div class="k-row" style="margin-top:10px"><button class="k-pill" type="button" id="kall">Застосувати до всього металу</button></div>
+        <div class="k-mrow"><b id="kmname">Форт-12</b><button class="k-link" type="button" id="kchange">Змінити модель</button></div>
+        <div>
+          <p class="k-q">Що робимо?</p>
+          <div class="k-tabs" role="tablist" id="ktabs"></div>
         </div>
-        <div class="k-blk">
-          <h3>Гравіювання <small>лазер, плоскі ділянки</small></h3>
-          <div class="k-pats" id="kpats"></div>
-          <div class="k-txt" id="ktxtbox" hidden>
-            <input id="ktxt" maxlength="26" placeholder="Ваш напис, напр. «Командиру від побратимів»" autocomplete="off">
-            <div class="k-row" id="kfonts"></div>
-          </div>
-          <p class="k-fl">Де</p>
-          <div class="k-row" id="kzones"></div>
-          <p class="k-fl">Колір ліній</p>
-          <div class="k-row" id="kecol"></div>
-          <p class="k-hint" id="karea"></p>
-        </div>
-        <div class="k-blk k-sum" aria-live="polite">
+        <div id="kpanel"></div>
+        <div class="k-sum" aria-live="polite">
           <h3>Ваш варіант</h3>
           <dl id="kdl"></dl>
           <button class="k-go" type="button" id="kgo">Хочу так — до заявки</button>
-          <p class="k-hint">Обраний варіант одразу підставиться в заявку — лишиться вказати ім’я й контакт.</p>
+          <p class="k-note">Вибір одразу підставиться в заявку — лишиться вказати ім’я й контакт.</p>
         </div>
       </div>
     </div>
-  </div></section>
-</div>
+  </div>
+</div></section>
 
 <!-- КАТЕГОРІЯ: ПОКРИТТЯ -->
 <section class="view band" id="v-coatings"><div class="wrap">
@@ -495,18 +504,18 @@ html{scroll-padding-top:76px}
 
 <script>
 {
-  const views=['home','coatings','metal','order','oxide','cerakote','gold','laser','hand','tuning'];
-  const parent={oxide:'coatings',cerakote:'coatings',gold:'coatings',laser:'metal',hand:'metal',tuning:'tuning',coatings:'coatings',metal:'metal',order:'order'};
+  const views=['home','konstruktor','coatings','metal','order','oxide','cerakote','gold','laser','hand','tuning'];
+  const parent={konstruktor:'konstruktor',oxide:'coatings',cerakote:'coatings',gold:'coatings',laser:'metal',hand:'metal',tuning:'tuning',coatings:'coatings',metal:'metal',order:'order'};
   const show=()=>{
     let h=location.hash.slice(1), pre=null;
     if(h.startsWith('order-')){pre=h.slice(6); h='order';}
     if(h==='delivery')h='order';
-    let anchor=null; if(h==='konstruktor'){anchor=h;h='home';}
+    if(h.startsWith('konstruktor-'))h='konstruktor';
     if(!views.includes(h))h='home';
     document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+h));
     if(pre){document.querySelectorAll('#oform input[name=svc]').forEach(c=>{if(c.value===pre)c.checked=true;});}
-    if(anchor){const el=document.getElementById(anchor); if(el) el.scrollIntoView();} else window.scrollTo(0,0);
-    const cur=anchor||parent[h]||'';
+    window.scrollTo(0,0);
+    const cur=parent[h]||'';
     document.querySelectorAll('.tn-links a,.tn-order').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+cur));
     const t=document.querySelector('#v-'+h+' h1');
     document.title=(h==='home'?'Майстерня «Січ» — покриття, гравіювання, тюнінг зброї':(t?t.textContent:'')+' — Січ');
@@ -567,180 +576,136 @@ pal.querySelectorAll('.fam').forEach(function(f){var n=0;f.querySelectorAll('.ch
 </script>
 <script>
 {
-const sec=document.getElementById('konstruktor');
-if(sec){
+const view=document.getElementById('v-konstruktor');
+if(view){
 const W=1620,H=1200;
-const cv=document.getElementById('kcv'),ctx=cv.getContext('2d',{willReadFrequently:true});
-const PARTS=[{k:'slide',id:1,n:'Затвор'},{k:'frame',id:2,n:'Рама'},{k:'grip',id:3,n:'Щічки'},{k:'small',id:4,n:'Дрібні деталі'}];
-const METAL=[{id:'oxg',n:'Оксидування, глянець',c:'#15181d'},{id:'oxs',n:'Оксидування, сатин',c:'#2a2e34'},{id:'oxm',n:'Оксидування, мат',c:'#3a3d42'},{id:'gold',n:'Золото 24K',c:'linear-gradient(135deg,#fff3c4,#d6a640 45%,#7a5413)'}];
-const ORIG={id:'orig',n:'Оригінал (чорний пластик)',c:'#1d1e20'};
+const MODELS=[
+ {id:'fort12',n:'Форт-12',thumb:'img/k-fort12.jpg',img:'img/fort12.jpg',lab:'img/fort12-lab.png',ready:true},
+ {id:'fort9',n:'Форт-9',thumb:'img/k-fort9.jpg'},
+ {id:'fort14',n:'Форт-14',thumb:'img/k-fort14.jpg'},
+ {id:'fort17',n:'Форт-17',thumb:'img/k-fort17.jpg',poly:true},
+ {id:'fort19',n:'Форт-19',thumb:'img/k-fort19.jpg',poly:true},
+ {id:'fort20',n:'Форт-20',thumb:'img/k-fort20.jpg',poly:true}];
+const PARTS=[{k:'slide',id:1,n:'Верхня рама (затвор)',s:'Затвор'},{k:'frame',id:2,n:'Нижня рама',s:'Рама'},{k:'grip',id:3,n:'Рукоятка',s:'Рукоятка'},{k:'small',id:4,n:'Дрібні деталі',s:'Дрібні деталі'}];
+const OX=[{id:'oxg',n:'Глянець',d:'Класичний глибокий блиск',c:'#15181d'},{id:'oxs',n:'Сатин',d:'М’який напівблиск',c:'#2a2e34'},{id:'oxm',n:'Мат',d:'Без відблисків',c:'#3a3d42'}];
+const GOLDC='linear-gradient(135deg,#fff3c4,#d6a640 45%,#7a5413)';
+const GV=[{id:'acc',n:'Золоті акценти',d:'Курок, спуск, запобіжник, затворна затримка, целик, мушка, гвинти',p:['small']},{id:'slide',n:'Затвор',d:'Верхня рама в золоті, решта — оксидування',p:['slide']},{id:'slsm',n:'Затвор і дрібні деталі',d:'Нижня рама лишається темною',p:['slide','small']},{id:'full',n:'Повністю',d:'Весь метал: затвор, рама й дрібні деталі',p:['slide','frame','small']}];
 const CERA=[['H-146','Graphite Black','#37393b'],['H-190','Armor Black','#1c1d1f'],['H-237','Tungsten','#5c5e60'],['H-234','Sniper Grey','#6f7377'],['H-148','Burnt Bronze','#6b5639'],['H-236','O.D. Green','#4c5232'],['H-232','Magpul O.D. Green','#565a3c'],['H-235','Coyote Tan','#a2855f'],['H-265','Flat Dark Earth','#8a7356'],['H-226','Patriot Brown','#5a4535'],['H-171','NRA Blue','#2d4a7c'],['H-297','Stormtrooper White','#e9e9e5']];
-const ZONES={slide:[[278,117],[979,117],[1003,190],[278,190]],frame:[[282,228],[686,228],[686,286],[282,286]]};
-const ZPART={slide:'slide',frame:'frame'};
-const AREA={slide:7,frame:3};
-const st={fin:{slide:'oxg',frame:'oxg',grip:'orig',small:'oxg'},part:'slide',pat:'none',zone:'slide',ecol:'auto',text:'',font:'classic'};
-/* ---------- finishes ---------- */
+const st={model:null,tab:'ox',fin:{slide:'oxg',frame:'oxg',grip:'orig',small:'oxg'}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-function ramp(stops,g){const L=new Uint8Array(768);for(let l=0;l<256;l++){const u=Math.pow(l/255,g);let i=0;while(i<stops.length-2&&u>stops[i+1][0])i++;const[a,ca]=stops[i],[b,cb]=stops[i+1];const t=Math.min(1,Math.max(0,(u-a)/(b-a)));for(let c=0;c<3;c++)L[l*3+c]=ca[c]+(cb[c]-ca[c])*t;}return L;}
-const GOLD=[[0,[38,24,6]],[.22,[105,72,20]],[.45,[176,132,52]],[.68,[228,186,96]],[.85,[248,222,150]],[1,[255,248,222]]];
+const cera=id=>CERA.find(x=>x[0]===id.slice(2));
+
+/* ---- покриття: таблиці кольору за яскравістю фото ---- */
 const LUT={};
 function lut(id){
   if(LUT[id])return LUT[id];
   const L=new Uint8Array(768);
+  if(id==='gold'){const S=[[0,[38,24,6]],[.22,[105,72,20]],[.45,[176,132,52]],[.68,[228,186,96]],[.85,[248,222,150]],[1,[255,248,222]]];
+    for(let l=0;l<256;l++){const u=Math.pow(l/255,.5);let i=0;while(i<S.length-2&&u>S[i+1][0])i++;const[a,ca]=S[i],[b,cb]=S[i+1],t=Math.min(1,Math.max(0,(u-a)/(b-a)));for(let c=0;c<3;c++)L[l*3+c]=ca[c]+(cb[c]-ca[c])*t;}
+    return LUT[id]=L;}
   for(let l=0;l<256;l++){let r,g,b;const t=l/255;
-    if(id==='oxg'||id==='orig'){r=l*.95;g=l*.98;b=l*1.05+2;if(id==='orig'){r=g=b=l;}}
+    if(id==='orig'){r=g=b=l;}
+    else if(id==='oxg'){r=l*.95;g=l*.98;b=l*1.05+2;}
     else if(id==='oxs'){const v=16+l*.6;r=v*.95;g=v*.98;b=v*1.06+2;}
     else if(id==='oxm'){const v=24+l*.38;r=v*.97;g=v*.98;b=v*1.04+1;}
-    else if(id.startsWith('c:')){const c=hex(CERA.find(x=>x[0]===id.slice(2))[2]);const s=.42+.95*Math.pow(t,.65),sh=Math.max(0,t-.6)*55;r=c[0]*s+sh;g=c[1]*s+sh;b=c[2]*s+sh;}
+    else{const c=hex(cera(id)[2]),s=.42+.95*Math.pow(t,.65),sh=Math.max(0,t-.6)*55;r=c[0]*s+sh;g=c[1]*s+sh;b=c[2]*s+sh;}
     L[l*3]=Math.min(255,r);L[l*3+1]=Math.min(255,g);L[l*3+2]=Math.min(255,b);}
-  if(id==='gold')return LUT[id]=ramp(GOLD,.5);
   return LUT[id]=L;
 }
-const finName=id=>id==='orig'?ORIG.n:id.startsWith('c:')?(()=>{const c=CERA.find(x=>x[0]===id.slice(2));return 'Cerakote '+c[0]+' '+c[1];})():METAL.find(m=>m.id===id).n;
-const finSwatch=id=>id==='orig'?ORIG.c:id.startsWith('c:')?CERA.find(x=>x[0]===id.slice(2))[2]:METAL.find(m=>m.id===id).c;
-const isLight=id=>id==='gold'||(id.startsWith('c:')&&(()=>{const c=hex(CERA.find(x=>x[0]===id.slice(2))[2]);return c[0]*.3+c[1]*.59+c[2]*.11>120;})());
+const finName=id=>id==='orig'?'Заводський пластик':id==='gold'?'Золото 24K':id.startsWith('ox')?'Оксидування, '+OX.find(o=>o.id===id).n.toLowerCase():'Cerakote '+cera(id)[0]+' '+cera(id)[1];
 
-/* ---------- patterns (drawn in zone-local coords, white on transparent) ---------- */
-function frameLines(g,w,h,m){g.lineWidth=1.6;g.strokeRect(m,m,w-2*m,h-2*m);g.lineWidth=1;g.strokeRect(m+3.5,m+3.5,w-2*m-7,h-2*m-7);}
-const PAT={
- scroll(g,w,h){frameLines(g,w,h,4);const y0=h/2,A=h*.14,P=h*1.6,R=h*.245,X0=12,X1=w-12,vy=x=>y0-A*Math.sin(2*Math.PI*(x-X0)/P);
-   g.lineWidth=2.3;g.beginPath();for(let x=X0;x<=X1;x+=2){const y=vy(x);x===X0?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();
-   for(let k=0;;k++){const xc=X0+P/4+k*P/2;if(xc+R*1.6>X1)break;const up=k%2===0,yc=vy(xc),cx=xc,cy=up?yc+R:yc-R,th0=up?-Math.PI/2:Math.PI/2,dir=up?1:-1,T=2.35*Math.PI,N=90;let px=xc,py=yc;
-     for(let i=1;i<=N;i++){const f=i/N,th=th0+dir*T*f,r=R*(1-.84*f),x=cx+r*Math.cos(th),y=cy+r*Math.sin(th);g.lineWidth=2.1-1.3*f;g.beginPath();g.moveTo(px,py);g.lineTo(x,y);g.stroke();px=x;py=y;}
-     g.beginPath();g.arc(px,py,1.6,0,Math.PI*2);g.fill();
-     const lx=xc+P/4,ly=vy(lx);if(lx<X1-10){const sd=up?-1:1,tx=lx+P*.13,ty=ly+sd*h*.2;g.lineWidth=1.5;g.beginPath();g.moveTo(lx,ly);g.quadraticCurveTo(lx+P*.01,ty,tx,ty);g.quadraticCurveTo(lx+P*.1,ly+sd*h*.03,lx,ly);g.stroke();g.lineWidth=.9;g.beginPath();g.moveTo(lx+2,ly+sd*2);g.lineTo(lx+P*.08,ly+sd*h*.12);g.stroke();}}},
- vysh(g,w,h){g.lineWidth=1.6;[5,9,h-9,h-5].forEach(y=>{g.beginPath();g.moveTo(6,y);g.lineTo(w-6,y);g.stroke();});const M=h*.78,cy=h/2,ry=h*.29,n=Math.max(1,Math.floor((w-16)/M)),x0=(w-n*M)/2;
-   for(let i=0;i<n;i++){const cx=x0+M*i+M/2;g.lineWidth=1.8;g.beginPath();g.moveTo(cx,cy-ry);g.lineTo(cx+M/2,cy);g.lineTo(cx,cy+ry);g.lineTo(cx-M/2,cy);g.closePath();g.stroke();g.lineWidth=1.2;g.beginPath();g.moveTo(cx,cy-ry*.62);g.lineTo(cx+M*.31,cy);g.lineTo(cx,cy+ry*.62);g.lineTo(cx-M*.31,cy);g.closePath();g.stroke();const q=h*.08;g.beginPath();g.moveTo(cx,cy-q*1.4);g.lineTo(cx+q,cy);g.lineTo(cx,cy+q*1.4);g.lineTo(cx-q,cy);g.closePath();g.fill();
-     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{g.fillRect(cx+a*M*.25-1.6,cy+b*ry*.78-1.6,3.2,3.2);});
-     if(i<n-1){const sx=cx+M/2;[-1,1].forEach(b=>{const yy=cy+b*ry*.72;g.fillRect(sx-2,yy-2,4,4);g.fillRect(sx-5.5,yy-1,3,2);g.fillRect(sx+2.5,yy-1,3,2);});}}},
- runes(g,w,h){g.lineWidth=1.6;[5,9,h-9,h-5].forEach(y=>{g.beginPath();g.moveTo(6,y);g.lineTo(w-6,y);g.stroke();});
-   const R=[[[0,0,0,1],[0,.15,.6,0],[0,.45,.6,.25]],[[0,0,0,1],[0,0,.6,.3],[.6,.3,.6,1]],[[0,0,0,1],[0,.25,.5,.5],[.5,.5,0,.75]],[[0,0,0,1],[0,0,.55,.25],[0,.3,.55,.55]],[[0,0,0,1],[0,0,.5,.22],[.5,.22,0,.45],[0,.45,.55,1]],[[.5,.2,0,.5],[0,.5,.5,.8]],[[0,0,.6,1],[.6,0,0,1]],[[0,0,0,1],[0,0,.5,.22],[.5,.22,0,.45]],[[.3,0,.3,1],[0,.35,.6,.6]],[[.3,0,.3,1]],[[0,0,0,1],[0,0,.5,.25],[.5,.25,0,.5],[0,.5,.5,.75],[.5,.75,0,1]],[[0,0,0,1],[.6,0,.6,1],[0,0,.3,.3],[.3,.3,.6,0]],[[0,0,0,1],[.6,0,.6,1],[0,0,.6,.4],[.6,0,0,.4]],[[0,0,0,1],[0,0,.5,.3]],[[0,0,0,1],[.8,0,.8,1],[0,0,.8,1],[.8,0,0,1]]];
-   const rh=h*.5,y0=(h-rh)/2,gap=rh*.34;let tw=0;const seq=[];for(let i=0;tw<w-28;i++){const r=R[(i*7)%R.length],rw=Math.max(...r.flatMap(s=>[s[0],s[2]]))*rh;if(tw+rw+gap>w-28)break;seq.push([r,rw]);tw+=rw+gap;}
-   let x=(w-tw+gap)/2;g.lineWidth=2;g.lineCap='square';seq.forEach(([r,rw],i)=>{g.beginPath();r.forEach(s=>{g.moveTo(x+s[0]*rh,y0+s[1]*rh);g.lineTo(x+s[2]*rh,y0+s[3]*rh);});g.stroke();x+=rw+gap;if(i<seq.length-1){g.fillRect(x-gap/2-1.5,h/2-1.5,3,3);}});g.lineCap='round';},
- waves(g,w,h){const R=h*.27,dx=2*R,dy=R*.55;for(let row=0,y=-R*.2;y<h+R;row++,y+=dy){for(let x=(row%2?R:0)-dx;x<w+dx;x+=dx){g.save();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,R,Math.PI,0);g.closePath();g.fill();g.restore();[1,.72,.45,.2].forEach((k,i)=>{g.lineWidth=i?1.3:1.7;g.beginPath();g.arc(x,y,R*k,Math.PI,0);g.stroke();});}}},
- border(g,w,h){frameLines(g,w,h,4);const m=12;g.lineWidth=1.5;[[m,m,1,1],[w-m,m,-1,1],[m,h-m,1,-1],[w-m,h-m,-1,-1]].forEach(([x,y,a,b])=>{g.beginPath();g.arc(x+a*7,y+b*7,7,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(x+a*16,y+b*3);g.quadraticCurveTo(x+a*30,y+b*3,x+a*34,y+b*9);g.stroke();g.beginPath();g.moveTo(x+a*3,y+b*16);g.quadraticCurveTo(x+a*3,y+b*24,x+a*8,y+b*h*.32);g.stroke();});const cx=w/2,cy=h/2;g.beginPath();g.moveTo(cx-h*.22,cy);g.lineTo(cx,cy-h*.16);g.lineTo(cx+h*.22,cy);g.lineTo(cx,cy+h*.16);g.closePath();g.stroke();g.beginPath();g.moveTo(cx-w*.3,cy);g.lineTo(cx-h*.3,cy);g.moveTo(cx+h*.3,cy);g.lineTo(cx+w*.3,cy);g.stroke();g.beginPath();g.arc(cx,cy,2.2,0,Math.PI*2);g.fill();}
-};
-const FONTS={classic:['Класичний','italic 600 {s}px "Playfair Display",Georgia,serif'],script:['Рукописний','{s}px "Marck Script","Brush Script MT",cursive'],strict:['Строгий','800 {s}px Manrope,system-ui,sans-serif']};
-function textPat(g,w,h){frameLines(g,w,h,4);const t=st.text.trim()||'Ваш напис';const f=FONTS[st.font][1];let s=h*.54;g.font=f.replace('{s}',s);const mw=g.measureText(t).width,max=w-44;if(mw>max){s*=max/mw;g.font=f.replace('{s}',s);}g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2+(st.font==='strict'?1:3));}
-const PATS=[{id:'none',n:'Без гравіювання'},{id:'scroll',n:'Скролл'},{id:'vysh',n:'Вишиванка'},{id:'runes',n:'Руни'},{id:'waves',n:'Японська хвиля'},{id:'border',n:'Окантовка'},{id:'text',n:'Свій напис'}];
-
-let SRC,LUM,LAB,OUT,NOISE,started=false,flash=0;
-const pc=document.createElement('canvas');pc.width=W;pc.height=H;const pg=pc.getContext('2d',{willReadFrequently:true});
+/* ---- фото й рендер ---- */
+const cv=$('kcv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+let SRC,LUM,LAB,OUT,loaded=null;
 const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u;});
-async function init(){
-  if(started)return;started=true;
+async function load(m){
+  if(loaded===m.id){render();return;}
+  const box=$('kload');if(box)box.hidden=false;
   try{
-    const [a,b]=await Promise.all([loadImg('img/fort12.jpg'),loadImg('img/fort12-lab.png')]);
+    const [a,b]=await Promise.all([loadImg(m.img),loadImg(m.lab)]);
     const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d',{willReadFrequently:true});
     tg.drawImage(a,0,0,W,H);SRC=tg.getImageData(0,0,W,H).data;
     tg.clearRect(0,0,W,H);tg.drawImage(b,0,0,W,H);const ld=tg.getImageData(0,0,W,H).data;
-    LUM=new Uint8Array(W*H);LAB=new Uint8Array(W*H);NOISE=new Float32Array(W*H);
-    for(let i=0,p=0;i<W*H;i++,p+=4){LUM[i]=(SRC[p]*77+SRC[p+1]*150+SRC[p+2]*29)>>8;LAB[i]=Math.round(ld[p]/40);NOISE[i]=Math.random();}
-    OUT=ctx.createImageData(W,H);
-    document.getElementById('kload').remove();
-    try{await document.fonts.ready;}catch(e){}
-    render();
-  }catch(e){document.getElementById('kload').textContent='Не вдалося завантажити фото. Оновіть сторінку.';}
+    LUM=new Uint8Array(W*H);LAB=new Uint8Array(W*H);
+    for(let i=0,p=0;i<W*H;i++,p+=4){LUM[i]=(SRC[p]*77+SRC[p+1]*150+SRC[p+2]*29)>>8;LAB[i]=Math.round(ld[p]/40);}
+    OUT=ctx.createImageData(W,H);loaded=m.id;if(box)box.hidden=true;render();
+  }catch(e){if(box)box.textContent='Не вдалося завантажити фото. Оновіть сторінку.';}
 }
 function render(original){
   if(!LUM)return;
   const d=OUT.data,L=[null];PARTS.forEach(p=>L[p.id]=lut(st.fin[p.k]));
-  const fl=flash?PARTS.find(p=>p.k===st.part).id:0;
   for(let i=0,p=0;i<W*H;i++,p+=4){const k=LAB[i];
-    if(original||k===0||k===5){d[p]=SRC[p];d[p+1]=SRC[p+1];d[p+2]=SRC[p+2];d[p+3]=255;continue;}
-    const T=L[k],l=LUM[i]*3;let r=T[l],g=T[l+1],b=T[l+2];
-    if(k===fl){r=r*.55+201*.45;g=g*.55+149*.45;b=b*.55+46*.45;}
-    d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;}
-  if(!original&&st.pat!=='none')engrave(d);
+    if(original||k===0||k===5){d[p]=SRC[p];d[p+1]=SRC[p+1];d[p+2]=SRC[p+2];}
+    else{const T=L[k],l=LUM[i]*3;d[p]=T[l];d[p+1]=T[l+1];d[p+2]=T[l+2];}
+    d[p+3]=255;}
   ctx.putImageData(OUT,0,0);
-  document.getElementById('kcap').textContent=original?'Оригінал (заводський вигляд)':caption();
+  $('kcap').textContent=original?'Оригінал (заводський вигляд)':caption();
 }
-const zonesOn=()=>st.zone==='both'?['slide','frame']:['slide'];
-const ecolFor=z=>st.ecol!=='auto'?st.ecol:(isLight(st.fin[ZPART[z]])?'dark':'light');
-function engrave(d){
-  pg.clearRect(0,0,W,H);pg.fillStyle=pg.strokeStyle='#fff';pg.lineJoin=pg.lineCap='round';
-  const zs=zonesOn();
-  zs.forEach(z=>{const P=ZONES[z],xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
-    pg.save();pg.beginPath();P.forEach((p,i)=>i?pg.lineTo(p[0],p[1]):pg.moveTo(p[0],p[1]));pg.closePath();pg.clip();pg.translate(x0,y0);
-    if(st.pat==='text'){if(z==='slide')textPat(pg,w,h);else PAT.border(pg,w,h);}else PAT[st.pat](pg,w,h);
-    pg.restore();});
-  zs.forEach(z=>{const P=ZONES[z],xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs)-2,y0=Math.min(...ys)-2,x1=Math.max(...xs)+2,y1=Math.max(...ys)+2;
-    const A=pg.getImageData(x0,y0,x1-x0,y1-y0).data,ww=x1-x0,mode=ecolFor(z),G=lut('gold');
-    for(let y=1;y<y1-y0;y++)for(let x=1;x<ww;x++){const j=y*ww+x,a=A[j*4+3]/255;if(!a)continue;const au=A[((y-1)*ww+x-1)*4+3]/255,i=(y0+y)*W+x0+x,p=i*4,n=NOISE[i];
-      let er,eg,eb;
-      if(mode==='light'){const v=172+n*46+(LUM[i]-90)*.15;er=v*.97;eg=v*.99;eb=v*1.02;}
-      else if(mode==='gold'){const l=Math.min(255,Math.max(0,150+n*70|0))*3;er=G[l];eg=G[l+1];eb=G[l+2];}
-      else{const v=26+n*18;er=v*1.05;eg=v;eb=v*.92;}
-      const sh=1-.32*Math.max(0,a-au),aa=a*.94;
-      d[p]=(d[p]*(1-aa)+er*aa)*sh;d[p+1]=(d[p+1]*(1-aa)+eg*aa)*sh;d[p+2]=(d[p+2]*(1-aa)+eb*aa)*sh;}});
-}
-function caption(){const f=st.fin;const s=f.slide===f.frame&&f.frame===f.small?finName(f.slide):'Затвор — '+finName(f.slide);return s+(st.pat!=='none'?' · '+PATS.find(p=>p.id===st.pat).n:'');}
+function caption(){const f=st.fin,m=['slide','frame','small'].map(k=>f[k]);
+  if(m.every(x=>x===m[0])&&f.grip==='orig')return m[0]==='oxg'?'Заводський вигляд':finName(m[0]);
+  return PARTS.filter(p=>!(p.k==='grip'&&f.grip==='orig')).map(p=>p.s+': '+finName(f[p.k]).replace('Оксидування, ','оксид ').replace('Cerakote ','')).join(' · ');}
 
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let tmr=0;function upd(fl){if(fl){flash=1;clearTimeout(tmr);tmr=setTimeout(()=>{flash=0;render();},420);}sync();render();}
-function rows(){const on=st.pat!=='none',ar=zonesOn().reduce((s,z)=>s+AREA[z],0);
-  const r=[...PARTS.map(p=>[p.n,finName(st.fin[p.k])]),['Гравіювання',on?PATS.find(p=>p.id===st.pat).n+(st.pat==='text'?` «${st.text.trim()||'…'}»`:'')+', '+(st.zone==='both'?'затвор і рама':'затвор'):'без гравіювання']];
-  if(on){r.push(['Площа',`≈ ${ar} см² (орієнтовно)`]);r.push(['Колір ліній',{auto:'авто',light:'світлий метал',gold:'золото',dark:'темний'}[st.ecol]]);}
-  return r;}
-function sync(){
-  $('kparts').innerHTML=PARTS.map(p=>`<button class="k-pill" type="button" data-part="${p.k}" aria-pressed="${st.part===p.k}"><span><i style="--c:${finSwatch(st.fin[p.k])}"></i>${p.n}</span><span>${esc(finName(st.fin[p.k]))}</span></button>`).join('');
-  const grip=st.part==='grip',cur=st.fin[st.part];
-  $('kflab').textContent=grip?'Пластик':'Метал';
-  $('kmetal').innerHTML=(grip?[ORIG]:METAL).map(m=>`<button class="k-pill" type="button" data-fin="${m.id}" aria-pressed="${cur===m.id}"><i style="--c:${m.c}"></i>${m.n}</button>`).join('');
-  $('kcera').innerHTML=CERA.map(c=>`<button class="k-pill" type="button" data-fin="c:${c[0]}" aria-pressed="${cur==='c:'+c[0]}"><i style="--c:${c[2]}"></i><span><b>${c[0]}</b>${c[1]}</span></button>`).join('');
-  $('kall').hidden=grip;
-  sec.querySelectorAll('#kpats [data-pat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pat===st.pat));
-  $('ktxtbox').hidden=st.pat!=='text';
-  $('kfonts').innerHTML=Object.entries(FONTS).map(([k,v])=>`<button class="k-pill" type="button" data-font="${k}" aria-pressed="${st.font===k}">${v[0]}</button>`).join('');
-  $('kzones').innerHTML=[['slide','Затвор'],['both','Затвор і рама']].map(([k,n])=>`<button class="k-pill" type="button" data-zone="${k}" aria-pressed="${st.zone===k}">${n}</button>`).join('');
-  $('kecol').innerHTML=[['auto','Авто'],['light','Світлий метал'],['gold','Золото'],['dark','Темний']].map(([k,n])=>`<button class="k-pill" type="button" data-ecol="${k}" aria-pressed="${st.ecol===k}">${n}</button>`).join('');
-  const on=st.pat!=='none',ar=zonesOn().reduce((s,z)=>s+AREA[z],0);
-  $('karea').textContent=on?`Орієнтовна площа ≈ ${ar} см² — лазерне гравіювання від ${(ar*300).toLocaleString('uk-UA')} ₴. У пакетах золочення до 10–15 см² гравіювання — у подарунок.`:'Гравіювання робимо лише на плоских ділянках — так лінії виходять чіткими.';
+/* ---- інтерфейс ---- */
+const curModel=()=>MODELS.find(m=>m.id===st.model);
+function setMetal(k,v){if(k==='frame'&&curModel()&&curModel().poly&&v!=='orig'&&!v.startsWith('c:'))return;st.fin[k]=v;}
+function rows(){const m=curModel();return [['Модель',m?m.n:'—'],...PARTS.map(p=>[p.n,finName(st.fin[p.k])])];}
+function panel(){
+  const f=st.fin,tab=st.tab;let h='';
+  if(tab==='ox'){
+    h=`<div class="k-opts">${OX.map(o=>`<button class="k-opt" type="button" data-ox="${o.id}" aria-pressed="${f.slide===o.id&&f.frame===o.id&&f.small===o.id}"><i style="--c:${o.c}"></i><b>${o.n}</b><span>${o.d}</span></button>`).join('')}</div>
+    <p class="k-note">Оксидуємо весь метал: затвор, раму й дрібні деталі. Пластикова рукоятка не оксидується — її можна пофарбувати Cerakote. <a href="#oxide">Ціни на оксидування →</a></p>`;
+  }else if(tab==='gold'){
+    const gp=['slide','frame','small'].filter(k=>f[k]==='gold').join();
+    h=`<div class="k-opts">${GV.map(v=>`<button class="k-opt" type="button" data-gv="${v.id}" aria-pressed="${gp===v.p.join()}"><i style="--c:${GOLDC}"></i><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div>
+    <p class="k-note">Гальванічне золото 24K на нікелевому підшарі. <a href="#gold">Пакети й ціни на золочення →</a></p>`;
+  }else{
+    h=`<div class="k-opts">${['slide','frame','grip'].map(k=>{const p=PARTS.find(x=>x.k===k),cur=f[k],none=k==='grip'?'orig':'oxg';
+      return `<div class="k-part"><h4>${p.n}<span>${esc(cur.startsWith('c:')?cera(cur)[0]+' '+cera(cur)[1]:'без Cerakote')}</span></h4><div class="k-sws"><button class="k-sw none" type="button" data-cp="${k}" data-cv="${none}" aria-pressed="${!cur.startsWith('c:')}" aria-label="Без Cerakote" title="Без Cerakote"></button>${CERA.map(c=>`<button class="k-sw" type="button" style="--c:${c[2]}" data-cp="${k}" data-cv="c:${c[0]}" aria-pressed="${cur==='c:'+c[0]}" aria-label="${c[0]} ${c[1]}" title="${c[0]} ${c[1]}"></button>`).join('')}</div></div>`;}).join('')}
+      <div class="k-part"><h4>Дрібні деталі<span>курок, спуск, запобіжник, затримка, целик, мушка, гвинти</span></h4><div class="k-seg"><button type="button" data-sm="oxg" aria-pressed="${f.small.startsWith('ox')}"><i style="--c:#15181d"></i>Оксид</button><button type="button" data-sm="gold" aria-pressed="${f.small==='gold'}"><i style="--c:${GOLDC}"></i>Золото</button></div></div></div>
+    <p class="k-note">Дрібні деталі Cerakote не фарбуємо — лише оксид або золото. <a href="#cerakote">Уся палітра Cerakote →</a></p>`;
+  }
+  $('kpanel').innerHTML=h;
+  $('ktabs').innerHTML=[['ox','Оксидування'],['gold','Золото 24K'],['cera','Cerakote']].map(([k,n])=>`<button class="k-tab" type="button" role="tab" data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join('');
   $('kdl').innerHTML=rows().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
 }
-const PRE=[
- ['Заводський',{fin:{slide:'oxg',frame:'oxg',grip:'orig',small:'oxg'},pat:'none'}],
- ['Чорне із золотом',{fin:{slide:'oxg',frame:'oxg',grip:'orig',small:'gold'},pat:'scroll',zone:'slide',ecol:'gold'}],
- ['Повне золото',{fin:{slide:'gold',frame:'gold',grip:'orig',small:'gold'},pat:'scroll',zone:'both',ecol:'auto'}],
- ['Козацький',{fin:{slide:'oxs',frame:'oxs',grip:'orig',small:'gold'},pat:'vysh',zone:'both',ecol:'gold'}],
- ['Тактичний',{fin:{slide:'c:H-146',frame:'c:H-265',grip:'c:H-265',small:'c:H-146'},pat:'none'}],
- ['Сталь і хвиля',{fin:{slide:'oxm',frame:'oxg',grip:'orig',small:'oxg'},pat:'waves',zone:'slide',ecol:'light'}]];
-$('kpre').innerHTML=PRE.map(([n],i)=>`<button class="k-pill" type="button" data-pre="${i}">${n}</button>`).join('');
-$('kpats').innerHTML=PATS.map(p=>`<button class="k-pill" type="button" data-pat="${p.id}"><canvas width="280" height="68" data-thumb="${p.id}"></canvas>${p.n}</button>`).join('');
-sec.querySelectorAll('[data-thumb]').forEach(c=>{const g=c.getContext('2d'),id=c.dataset.thumb;g.fillStyle=g.strokeStyle='#d9d6cc';g.lineJoin=g.lineCap='round';
-  if(id==='none'){g.font='600 22px Manrope,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#8b8f96';g.fillText('—',140,34);return;}
-  g.save();g.beginPath();g.rect(0,0,280,68);g.clip();
-  if(id==='text'){const s=st.text;st.text='Напис';textPat(g,280,68);st.text=s;}else PAT[id](g,280,68);g.restore();});
+function upd(){panel();render();}
+$('kmodels').innerHTML=MODELS.map(m=>`<button class="k-model" type="button" data-model="${m.id}"${m.ready?'':' disabled'}><img src="${m.thumb}" alt="${m.n}" loading="lazy" width="480" height="320"><span>${m.n}<small>${m.ready?'Обрати →':'Готуємо'}</small></span></button>`).join('');
+
+function route(){
+  const h=location.hash.slice(1);
+  if(!h.startsWith('konstruktor'))return;
+  const id=h.startsWith('konstruktor-')?h.slice(12):'',m=MODELS.find(x=>x.id===id&&x.ready);
+  $('k-step1').hidden=!!m;$('k-step2').hidden=!m;
+  if(m){st.model=m.id;$('kmname').textContent=m.n;panel();load(m);}
+}
+window.addEventListener('hashchange',route);route();
 
 function toOrder(){
   const f=document.getElementById('oform');
   if(f){
-    const fins=Object.values(st.fin),svc={oxide:fins.some(x=>x.startsWith('ox')),cerakote:fins.some(x=>x.startsWith('c:')),gold:fins.includes('gold'),laser:st.pat!=='none'};
+    const v=Object.values(st.fin),svc={oxide:v.some(x=>x==='oxs'||x==='oxm')||st.tab==='ox',cerakote:v.some(x=>x.startsWith('c:')),gold:v.includes('gold')};
     f.querySelectorAll('input[name=svc]').forEach(c=>{if(svc[c.value])c.checked=true;});
-    const m=f.querySelector('[name=model]');if(m&&!m.value.trim())m.value='Форт-12';
-    const n=f.querySelector('[name=note]');if(n){const t='З конструктора:\n'+rows().map(([a,b])=>a+': '+b).join('\n');n.value=n.value.replace(/З конструктора:[\s\S]*?(\n\n|$)/,'').trim();n.value=t+(n.value?'\n\n'+n.value:'');n.rows=Math.max(n.rows,9);}
+    const m=f.querySelector('[name=model]');if(m&&!m.value.trim())m.value=curModel()?curModel().n:'';
+    const n=f.querySelector('[name=note]');if(n){const t='З конструктора:\n'+rows().map(([a,b])=>a+': '+b).join('\n');n.value=n.value.replace(/З конструктора:[\s\S]*?(\n\n|$)/,'').trim();n.value=t+(n.value?'\n\n'+n.value:'');n.rows=Math.max(n.rows,8);}
   }
   location.hash='order';
 }
-sec.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sec.contains(b))return;const D=b.dataset;
-  if(D.part){st.part=D.part;upd(true);}
-  else if(D.fin){st.fin[st.part]=D.fin;upd();}
-  else if(b.id==='kall'){const f=st.fin[st.part];['slide','frame','small'].forEach(k=>st.fin[k]=f);upd();}
-  else if(D.pat){st.pat=D.pat;if(D.pat==='text')setTimeout(()=>$('ktxt').focus(),0);upd();}
-  else if(D.font){st.font=D.font;upd();}
-  else if(D.zone){st.zone=D.zone;upd();}
-  else if(D.ecol){st.ecol=D.ecol;upd();}
-  else if(D.pre){const p=PRE[+D.pre][1];Object.assign(st,{zone:'slide',ecol:'auto'},JSON.parse(JSON.stringify(p)));upd();}
+view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!view.contains(b))return;const D=b.dataset;
+  if(D.model){location.hash='konstruktor-'+D.model;}
+  else if(b.id==='kchange'){location.hash='konstruktor';}
+  else if(D.tab){st.tab=D.tab;panel();}
+  else if(D.ox){['slide','frame','small'].forEach(k=>setMetal(k,D.ox));upd();}
+  else if(D.gv){const v=GV.find(x=>x.id===D.gv);['slide','frame','small'].forEach(k=>{if(v.p.includes(k))setMetal(k,'gold');else if(st.fin[k]==='gold')st.fin[k]='oxg';});upd();}
+  else if(D.cp){st.fin[D.cp]=D.cv;upd();}
+  else if(D.sm){st.fin.small=D.sm;upd();}
   else if(b.id==='kgo'){toOrder();}
 });
-let tt=0;$('ktxt').addEventListener('input',e=>{st.text=e.target.value;clearTimeout(tt);tt=setTimeout(()=>upd(),120);});
 const cmp=$('kcmp');
 cmp.addEventListener('pointerdown',e=>{e.preventDefault();render(true);});
 cmp.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();render(true);}});
 ['pointerup','pointerleave','pointercancel','keyup','blur'].forEach(ev=>cmp.addEventListener(ev,()=>render()));
-sync();
-if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();init();}},{rootMargin:'600px'});io.observe(sec);}else init();
 }
 }
 </script>
