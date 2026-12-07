@@ -177,12 +177,10 @@ html{scroll-padding-top:76px}
 @media(prefers-reduced-motion:reduce){.cat{transition:none}.cat:hover{transform:none}}
 .m-coat{background:#222 url("img/coat.jpg") center/cover no-repeat}
 .m-metal{background:#111 url("img/metal.jpg") center/cover no-repeat}
-.cat-k{grid-column:1/-1;flex-direction:row}
-.cat-k .cimg{flex:0 0 54%;height:auto;min-height:260px;background:#fff url("img/k-hero.jpg") center/contain no-repeat;background-origin:content-box;padding:16px 22px}
-.cat-k .cbody{justify-content:center;padding:28px 30px;gap:10px}
-.cat-k .cbody h2{font-size:clamp(30px,3.6vw,44px)}
-.cat-k .cgo{flex:none;align-self:flex-start;margin-top:8px;padding:13px 22px;border-radius:99px;background:var(--gold);color:#1a1409}
-@media(max-width:860px){.cat-k{flex-direction:column}.cat-k .cimg{flex:none;height:200px;min-height:0;padding:10px 14px}.cat-k .cbody{padding:20px 22px 22px}}
+.cat-k{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:16px 28px;padding:24px 28px;flex-wrap:wrap}
+.cat-k .cbody{padding:0;gap:6px;flex:1 1 320px}
+.cat-k .cgo{flex:none;margin:0;padding:13px 22px;border-radius:99px;background:var(--gold);color:#1a1409}
+@media(max-width:860px){.cat-k{padding:20px 22px}}
 #v-order .back{margin-bottom:22px;background:var(--bg)}
 .m-goldtex{background:#b07e22 url("img/gold.jpg") center/cover no-repeat}
 .cpick{font:inherit;color:inherit;background:transparent;text-align:left;cursor:pointer;width:100%;min-height:52px;position:relative}
@@ -206,7 +204,7 @@ html{scroll-padding-top:76px}
   <div class="tn-in">
     <a class="tn-brand" href="#home"><img src="img/logo.webp" alt="" width="32" height="32"><span>Січ</span></a>
     <div class="tn-links">
-      <a href="#konstruktor">Конструктор</a>
+      <a href="#konstruktor-fort12">Конструктор</a>
       <a href="#coatings">Покриття</a>
       <a href="#metal">Робота з металом</a>
       <a href="#tuning">Тюнінг</a>
@@ -229,10 +227,10 @@ html{scroll-padding-top:76px}
 
   <section class="band"><div class="wrap">
     <div class="cats">
-      <a class="cat cat-k" href="#konstruktor"><div class="cimg"></div><div class="cbody"><h2>Конструктор</h2><p>Оберіть модель і приміряйте оксидування, золото чи Cerakote на реальному фото пістолета.</p><span class="cgo">Відкрити конструктор →</span></div></a>
       <a class="cat" href="#coatings"><div class="cimg m-coat"></div><div class="cbody"><h2>Покриття</h2><p>Оксидування, Cerakote, золочення 24K</p><span class="cgo">Обрати покриття →</span></div></a>
       <a class="cat" href="#metal"><div class="cimg m-metal"></div><div class="cbody"><h2>Робота з металом</h2><p>Лазерне та ручне гравіювання</p><span class="cgo">Дивитися роботи →</span></div></a>
       <a class="cat" href="#tuning"><div class="cimg m-tune"></div><div class="cbody"><h2>Тюнінг</h2><p>Підбір, наявність та встановлення</p><span class="cgo">Детальніше →</span></div></a>
+      <a class="cat cat-k" href="#konstruktor-fort12"><div class="cbody"><h2>Конструктор</h2><p>Приміряйте оксидування, золото чи Cerakote на реальному фото пістолета.</p></div><span class="cgo">Відкрити конструктор →</span></a>
     </div>
   </div></section>
 </div>
@@ -342,6 +340,7 @@ html{scroll-padding-top:76px}
         <a class="tile" href="#gold"><div class="img m-gold"></div><div class="body"><h3>Золочення 24K</h3><p>Гальванічне золото з дзеркальною поліровкою</p><div class="go"><b>від 7 000 ₴</b><span>Детальніше →</span></div></div></a>
       </div>
   </div>
+  <div class="cta"><p>Хочете побачити, як це виглядатиме? Приміряйте покриття на фото в конструкторі.</p><a href="#konstruktor-fort12">Відкрити конструктор</a></div>
   <div class="cta"><p>Не знаєте, що обрати? Опишіть завдання — порадимо.</p><a href="#order">Оформити замовлення</a></div>
 </div></section>
 
@@ -516,7 +515,7 @@ html{scroll-padding-top:76px}
     if(pre){document.querySelectorAll('#oform input[name=svc]').forEach(c=>{if(c.value===pre)c.checked=true;});}
     window.scrollTo(0,0);
     const cur=parent[h]||'';
-    document.querySelectorAll('.tn-links a,.tn-order').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+cur));
+    document.querySelectorAll('.tn-links a,.tn-order').forEach(a=>a.classList.toggle('cur',a.getAttribute('href').slice(1).split('-')[0]===cur));
     const t=document.querySelector('#v-'+h+' h1');
     document.title=(h==='home'?'Майстерня «Січ» — покриття, гравіювання, тюнінг зброї':(t?t.textContent:'')+' — Січ');
   };
