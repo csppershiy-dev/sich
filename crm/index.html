@@ -40,6 +40,7 @@ button{cursor:pointer}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap}
 .top h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
 .top h1 small{display:block;font-size:13px;font-weight:500;color:#9aa2ad;letter-spacing:0}
+@media(max-width:600px){.top .wrap{gap:8px;min-height:56px}.top h1{font-size:19px;white-space:nowrap}.top h1 small{font-size:12px}.ghost{min-height:38px;padding:0 10px;font-size:14px}}
 .tabs{display:none;gap:4px}
 .tabs a,.bnav a{color:inherit;text-decoration:none;font-weight:700;font-size:15px;padding:10px 14px;border-radius:10px}
 .tabs a[aria-current=page]{background:var(--steel2);color:var(--gold)}
@@ -608,7 +609,7 @@ function startData(){
   const timer=setTimeout(()=>{sync.textContent='База поки недоступна — перевірте інтернет'},10000);
   unsubs.push(onSnapshot(collection(fs,'orders'),q=>{clearTimeout(timer);$('#gate').hidden=true;drawInst();
     orders=q.docs.map(d=>({...d.data(),id:d.id}));
-    sync.textContent=`${userEmail} · ${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();
+    sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
   unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[]})):[];
     const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(mine&&!me){me=mine.name;try{localStorage.setItem('sich-me',me)}catch{}}
