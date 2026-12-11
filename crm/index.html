@@ -137,7 +137,8 @@ button{cursor:pointer}
     <input id="gPass" type="password" placeholder="Пароль (від 6 символів)" autocomplete="current-password" aria-label="Пароль">
     <button class="gbtn" type="submit">Увійти</button>
     <div class="row2"><button class="gbtn alt" id="gNew" type="button">Створити пароль</button><button class="gbtn alt" id="gForgot" type="button">Забули пароль?</button></div>
-    <p class="gsm">Перший раз? Введіть пошту, яку вам додали в команду, придумайте пароль і натисніть «Створити пароль». Прийде лист — відкрийте посилання з нього.</p>
+    <p class="gsm">Перший раз? Введіть пошту, яку вам додали в команду, придумайте пароль і натисніть «Створити пароль». Прийде лист — відкрийте посилання з нього. Входите один раз: далі телефон памʼятає вас і пароль більше не питає.</p>
+    <button class="glink" id="gGoo2" type="button" hidden>Або увійти через Google</button>
   </form>
   <div id="gVer" hidden>
     <button class="gbtn" id="gVerOk" type="button">Я підтвердив пошту</button>
@@ -717,12 +718,14 @@ const show=(id,on)=>{$(id).hidden=!on};
 function gateView(mode,msg){
   // mode: idle | inapp | verify | denied | checking
   $('#gate').hidden=false;drawInst();
-  show('#gEsc',mode==='inapp');show('#gMain',mode==='idle');show('#gPw',mode==='inapp'||(mode==='idle'&&$('#gPw').dataset.open==='1'));
+  const sa=standalone();
+  show('#gEsc',mode==='inapp');show('#gMain',mode==='idle'&&!sa);show('#gPw',mode==='inapp'||(mode==='idle'&&(sa||$('#gPw').dataset.open==='1')));show('#gGoo2',mode==='idle'&&sa);
   show('#gVer',mode==='verify');show('#gOut',mode==='verify'||mode==='denied');
   $('#gOpen').textContent=isAndroid()?'Відкрити в Chrome':'Відкрити в Safari';
   $('#gMsg').textContent=msg||(mode==='inapp'?'Ви відкрили посилання всередині Telegram чи Instagram. Натисніть «Відкрити» — сторінка відкриється у звичайному браузері, там можна й встановити іконку. Або увійдіть тут із паролем.':'Вхід лише для команди майстерні.');
 }
-function gateIdle(){if(standalone()&&isIOS())$('#gPw').dataset.open='1';gateView(inApp()?'inapp':'idle')}
+function gateIdle(){gateView(inApp()?'inapp':'idle',standalone()?'Увійдіть один раз — далі застосунок памʼятатиме вас.':'')}
+$('#gGoo2').onclick=()=>$('#gIn').click();
 $('#gOpen').onclick=()=>{location.href=escUrl()};
 $('#gCopy').onclick=async()=>{try{await navigator.clipboard.writeText(CRM_URL);$('#gMsg').textContent='Посилання скопійовано. Відкрийте Safari або Chrome і вставте його в адресний рядок.'}catch{$('#gMsg').textContent='Скопіюйте адресу вручну: '+CRM_URL}};
 $('#gPwT').onclick=()=>{$('#gPw').dataset.open='1';gateView('idle');$('#gEm').focus()};
@@ -733,7 +736,9 @@ $('#gIn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvide
 const pwErr=c=>({'auth/invalid-credential':'Невірна пошта або пароль.','auth/wrong-password':'Невірна пошта або пароль.','auth/user-not-found':'Такої пошти ще немає — натисніть «Створити пароль».','auth/email-already-in-use':'Для цієї пошти вхід уже є. Натисніть «Увійти» або «Забули пароль?». Якщо це Gmail — можна й через Google.','auth/weak-password':'Пароль має бути щонайменше 6 символів.','auth/invalid-email':'Перевірте пошту — схоже, в ній помилка.','auth/too-many-requests':'Забагато спроб. Спробуйте за кілька хвилин.','auth/missing-password':'Введіть пароль.'})[c]||'Не вдалося. Спробуйте ще раз.'+(c?' ('+c+')':'');
 const creds=()=>[$('#gEm').value.trim().toLowerCase(),$('#gPass').value];
 $('#gPw').addEventListener('submit',async e=>{e.preventDefault();const [em,pw]=creds();try{await signInWithEmailAndPassword(auth,em,pw)}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}});
-$('#gNew').onclick=async()=>{const [em,pw]=creds();try{const c=await createUserWithEmailAndPassword(auth,em,pw);await sendEmailVerification(c.user)}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}};
+$('#gNew').onclick=async()=>{const [em,pw]=creds();try{const c=await createUserWithEmailAndPassword(auth,em,pw);await sendEmailVerification(c.user)}catch(err){
+  if(err&&err.code==='auth/email-already-in-use'){try{await sendPasswordResetEmail(auth,em);$('#gMsg').textContent=`Ця пошта вже має вхід (через Google). Ми надіслали на ${em} лист: відкрийте посилання, задайте пароль, поверніться сюди й натисніть «Увійти». Це один раз — далі пароль не питатиме.`}catch(e2){$('#gMsg').textContent=pwErr(e2&&e2.code)}}
+  else $('#gMsg').textContent=pwErr(err&&err.code)}};
 $('#gForgot').onclick=async()=>{const [em]=creds();if(!em){$('#gMsg').textContent='Введіть пошту, і ми надішлемо лист для зміни пароля.';return}try{await sendPasswordResetEmail(auth,em);$('#gMsg').textContent='Надіслали лист для зміни пароля на '+em+'.'}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}};
 $('#gVerOk').onclick=async()=>{const u=auth.currentUser;if(!u)return;try{await u.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);userEmail=(auth.currentUser.email||'').toLowerCase();gateView('checking','Перевіряємо доступ…');startData()}else $('#gMsg').textContent='Пошту ще не підтверджено. Відкрийте посилання з листа (перевірте «Спам»), потім натисніть ще раз.'}catch{$('#gMsg').textContent='Не вдалося перевірити. Спробуйте ще раз.'}};
 $('#gVerRe').onclick=async()=>{try{await sendEmailVerification(auth.currentUser);$('#gMsg').textContent='Лист надіслано ще раз на '+auth.currentUser.email+'.'}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}};
