@@ -350,9 +350,9 @@ textarea.in{min-height:84px;resize:vertical}
     <datalist id="models"></datalist>
     <span class="fl">Послуги</span><div class="seg" id="f-serv"></div>
     <label class="fl">Опис роботи<textarea class="in" id="f-desc"></textarea></label>
+    <span class="fl">Як отримуємо виріб</span><div class="seg" id="f-via"></div>
     <span class="fl">Статус</span><div class="seg" id="f-status"></div>
-    <label class="fl">Коментар<input class="in" id="f-snote" placeholder="Напр.: клієнт у відрядженні до 20-го"></label>
-    <label class="fl">Примітки<textarea class="in" id="f-notes"></textarea></label>
+    <label class="fl">Коментар<textarea class="in" id="f-notes" placeholder="Напр.: клієнт у відрядженні до 20-го"></textarea></label>
     <div class="rt"><h3>Маршрут</h3><p class="note">Кроки, яких немає в замовленні, вимикаються самі за послугами; можна змінити вручну. Дату можна виправити.</p><div id="f-route"></div></div>
     <label class="fl">Сума рахунку, ₴<input class="in" id="f-amount" type="number" inputmode="numeric" min="0" step="50" placeholder="Коли виріб готовий — перед рахунком"></label>
     <div class="foot"><button class="del" id="del" type="button">Видалити</button><button class="save" type="submit">Зберегти</button></div>
@@ -381,7 +381,7 @@ let userEmail='',db=null,orders=[],members=[],me='',teamLoaded=false,filt='activ
 const isOwner=()=>userEmail===OWNER;
 const myMember=()=>members.find(m=>(m.email||'').toLowerCase()===userEmail);
 const canManage=()=>isOwner()||((myMember()||{}).roles||[]).includes('manager');
-const ROLE_STEPS={docs:['letter'],design:['design'],metal:['metal'],engr:['engr'],ox:['ox'],coat:['coat'],clean:['clean'],asm:['asm'],manager:['letterSent','shipped','received','invoice','paid','back']};
+const ROLE_STEPS={docs:['letter'],design:['design'],metal:['metal'],laser:['laser'],engr:['engr'],ox:['ox'],coat:['coat'],clean:['clean'],asm:['asm'],manager:['letterSent','shipped','received','invoice','paid','back']};
 const nameBy=e=>(members.find(m=>(m.email||'').toLowerCase()===e)||{}).name||e||'';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -389,7 +389,7 @@ try{me=localStorage.getItem('sich-me')||''}catch{}
 
 /* ---------- model ---------- */
 const ST={active:['Активна','#d2562b'],pause:['Пауза','#737a85'],done:['Виконана','#2e8f57'],cancel:['Скасована','#9a9ea5']};
-const ROLES=[['manager','Менеджер (клієнти)'],['design','Дизайн'],['docs','Листи'],['metal','Підготовка металу'],['engr','Гравіювання'],['ox','Оксидування'],['coat','Покриття / золото'],['clean','Чистка'],['asm','Збірка']];
+const ROLES=[['manager','Менеджер (клієнти)'],['design','Дизайн'],['docs','Листи'],['metal','Підготовка металу'],['laser','Лазерне гравіювання'],['engr','Ручне гравіювання'],['ox','Оксидування'],['coat','Покриття / золото'],['clean','Чистка'],['asm','Збірка']];
 // [key, title, daily question, yes-label, role, norm days, needs service tag]
 const STEPS=[
  ['letter','Лист готовий','Лист для клієнта готовий?','Готовий','docs',2],
@@ -397,7 +397,8 @@ const STEPS=[
  ['shipped','Клієнт відправив','Клієнт відправив виріб?','Відправив','manager',7],
  ['received','Виріб у майстерні','Виріб прийшов до нас?','Прийшов','manager',7],
  ['metal','Підготовка металу','Підготовку металу завершено?','Готово','metal',3],
- ['engr','Гравіювання','Гравіювання завершено?','Готово','engr',5,['Гравіювання']],
+ ['laser','Лазерне гравіювання','Лазерне гравіювання завершено?','Готово','laser',5,['Лазерне гравіювання']],
+ ['engr','Ручне гравіювання','Ручне гравіювання завершено?','Готово','engr',5,['Ручне гравіювання']],
  ['ox','Оксидування','Оксидування завершено?','Готово','ox',5,['Оксидування']],
  ['coat','Покриття','Покриття (фарба / золото) завершено?','Готово','coat',5,['Фарбування','Золочення']],
  ['clean','Чистка','Чистку завершено?','Готово','clean',2],
@@ -405,10 +406,10 @@ const STEPS=[
  ['invoice','Рахунок виставлено','Рахунок клієнту виставили?','Виставили','manager',1],
  ['paid','Оплата','Клієнт оплатив?','Оплатив','manager',3],
  ['back','Відправили / видали','Виріб відправили або видали клієнту?','Відправили','manager',2]];
-const DESIGN=['design','Дизайн','Клієнт затвердив дизайн?','Затвердив','design',5,['Гравіювання']];
+const DESIGN=['design','Дизайн','Клієнт затвердив дизайн?','Затвердив','design',5,['Лазерне гравіювання','Ручне гравіювання']];
 const ALL=[DESIGN,...STEPS],SK=Object.fromEntries(ALL.map(s=>[s[0],s]));
 const WHYS=['Чекаємо клієнта','Черга','Немає деталей / матеріалу','Немає часу','Інше'];
-const SERV=[['Гравіювання',/грав|лазер|штих/i],['Оксидування',/окс/i],['Фарбування',/фарб|церак|cerak|покрас|н-\d|h-\d/i],['Золочення',/золот|gold/i],['Сертифікат',/сертиф/i]];
+const SERV=[['Лазерне гравіювання',/лазер|laser/i],['Ручне гравіювання',{test:t=>/ручн|штих/i.test(t)||(/грав/i.test(t)&&!/лазер|laser/i.test(t))}],['Оксидування',/окс/i],['Фарбування',/фарб|церак|cerak|покрас|н-\d|h-\d/i],['Золочення',/золот|gold/i],['Сертифікат',/сертиф/i]];
 const MON=['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'],MONF=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -571,16 +572,22 @@ function drawRoute(){
     const owner=s[4]==='manager'?'':`<label>Відповідальний<select class="in" id="w-${k}">${sel(team(),(o.who||{})[k],roleOwner(s[4])?'Авто: '+roleOwner(s[4]):'Не вказано')}</select></label>`;
     return `<div class="stg ${on?'':'off'} ${isCur?'cur':''}"><b>${s[1]}${s[4]==='manager'?' <small class="mute">(менеджер)</small>':''}</b>${right}<div class="st-d"><label>Дата<input class="in" type="date" id="d-${k}" value="${esc(d)}"></label><label>Термін<input class="in" type="date" id="u-${k}" value="${esc((o.due||{})[k]||'')}"></label>${owner}<label class="chk"><input type="checkbox" id="s-${k}" ${on?'':'checked'}> Не потрібно</label></div></div>`}).join('');
 }
+const VIA_STEPS=['letter','letterSent','shipped'];
+const viaOf=o=>o.via||(VIA_STEPS.every(k=>(o.skip||{})[k]===true)?'shop':'letter');
+function drawVia(){const v=viaOf(draft);$('#f-via').innerHTML=[['letter','Пишемо лист — клієнт надсилає'],['shop','Приніс у майстерню']].map(([k,t])=>`<button type="button" data-via="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}
+function setVia(v){readForm();const was=viaOf(draft);draft.via=v;
+  if(v==='shop'){for(const k of VIA_STEPS)draft.skip[k]=true;if(!draft.done.received){draft.done.received=today();(draft.conf??={}).received=true;draft._autoRecv=1}}
+  else{for(const k of VIA_STEPS)delete draft.skip[k];if(was==='shop'&&draft._autoRecv){delete draft.done.received;delete draft._autoRecv}}
+  drawVia();drawRoute()}
 function drawStatus(){$('#f-status').innerHTML=Object.entries(ST).map(([k,v])=>`<button type="button" data-st="${k}" style="--s:${v[1]}" aria-pressed="${draft.status===k}">${v[0]}</button>`).join('')}
 function drawServ(){const cur=tags(draft);$('#f-serv').innerHTML=SERV.map(s=>`<button type="button" data-sv="${s[0]}" aria-pressed="${cur.includes(s[0])}">${s[0]}</button>`).join('')}
 function readServ(){const svs=[...document.querySelectorAll('#f-serv [aria-pressed=true]')].map(b=>b.dataset.sv);const prev=(draft.service||'').split(/\s*[,+]\s*/).filter(x=>x&&!SERV.some(s=>s[1].test(x)));draft.service=[...svs,...prev].join(', ')}
 function readForm(){
   const v=id=>$(id).value.trim();
-  Object.assign(draft,{date:v('#f-date')||today(),amount:v('#f-amount')?+v('#f-amount'):null,client:v('#f-client'),contact:v('#f-contact'),model:v('#f-model'),manager:v('#f-manager'),desc:v('#f-desc'),statusNote:v('#f-snote'),notes:v('#f-notes')});
+  Object.assign(draft,{date:v('#f-date')||today(),amount:v('#f-amount')?+v('#f-amount'):null,client:v('#f-client'),contact:v('#f-contact'),model:v('#f-model'),manager:v('#f-manager'),desc:v('#f-desc'),notes:v('#f-notes'),statusNote:v('#f-notes').split('\n')[0].slice(0,120)});
   readServ();
-  const done={},due={},who={},skip={};
-  for(const s of ALL){const k=s[0];if($('#d-'+k).value)done[k]=$('#d-'+k).value;if($('#u-'+k).value)due[k]=$('#u-'+k).value;const w=$('#w-'+k);if(w&&w.value)who[k]=w.value;
-    const off=$('#s-'+k).checked,need=needs(draft,s);if(off&&need)skip[k]=true;else if(!off&&!need)skip[k]=false}
+  const done={},due={},who={},skip={...(draft.skip||{})};
+  for(const s of ALL){const k=s[0];if($('#d-'+k).value)done[k]=$('#d-'+k).value;if($('#u-'+k).value)due[k]=$('#u-'+k).value;const w=$('#w-'+k);if(w&&w.value)who[k]=w.value}
   const conf={...(draft.conf||{})};for(const k in done)if(done[k]!==(draft.done||{})[k])conf[k]=true;
   Object.assign(draft,{done,due,who,skip,conf});
 }
@@ -590,11 +597,11 @@ function openOrder(o){
   for(const f of ['done','skip','due','who','ans','misses','lastNo','why'])draft[f]??={};
   $('#shT').textContent=o?`Заявка №${draft.n}`:`Нова заявка №${draft.n}`;
   const set=(id,v)=>$(id).value=v??'';
-  set('#f-date',draft.date);set('#f-amount',draft.amount);set('#f-client',draft.client);set('#f-contact',draft.contact);set('#f-model',draft.model);set('#f-desc',draft.desc);set('#f-snote',draft.statusNote);set('#f-notes',draft.notes);
+  set('#f-date',draft.date);set('#f-amount',draft.amount);set('#f-client',draft.client);set('#f-contact',draft.contact);set('#f-model',draft.model);set('#f-desc',draft.desc);set('#f-notes',(draft.notes||'').startsWith(draft.statusNote||'')?(draft.notes||''):[draft.statusNote,draft.notes].filter(Boolean).join('\n'));
   $('#f-manager').innerHTML=sel(team(),draft.manager,roleOwner('manager')?'Авто: '+roleOwner('manager'):'Не вказано');
   $('#f-links').innerHTML=contactLinks(draft.contact);
   $('#del').hidden=!o||!isOwner();$('#del').textContent='Видалити';delete $('#del').dataset.sure;
-  drawServ();drawStatus();drawRoute();
+  drawServ();drawVia();drawStatus();drawRoute();
   const ro=!canManage();$('#frm').querySelectorAll('input,select,textarea,button:not([data-close])').forEach(el=>el.disabled=ro);$('.foot').hidden=ro;if(ro)$('#shT').textContent+=' · перегляд';
   $('#sheet').hidden=false;document.body.style.overflow='hidden';
   if(!o)setTimeout(()=>$('#f-client').focus(),50);
@@ -604,11 +611,15 @@ function setStatus(k){if(draft.status!==k){draft.status=k;draft.statusAt=today()
 $('#sheet').addEventListener('click',e=>{
   if(e.target===e.currentTarget||e.target.closest('[data-close]'))return closeSheets();
   const st=e.target.closest('[data-st]');if(st)return setStatus(st.dataset.st);
+  const vi=e.target.closest('[data-via]');if(vi)return setVia(vi.dataset.via);
   const sv=e.target.closest('[data-sv]');if(sv){sv.setAttribute('aria-pressed',sv.getAttribute('aria-pressed')!=='true');readForm();drawRoute();return}
   const go=e.target.closest('[data-go]');if(go){readForm();if(go.dataset.go==='invoice'&&!(+draft.amount>0)){toast('Спершу вкажіть суму рахунку внизу');$('#f-amount').focus();return}draft.done[go.dataset.go]=today();if(go.dataset.go==='back')setStatus('done');drawRoute();return}
 });
 $('#sheet').addEventListener('change',e=>{if(e.target.matches('#f-route input[type=checkbox]')){readForm();drawRoute()}});
 $('#f-contact').addEventListener('input',e=>$('#f-links').innerHTML=contactLinks(e.target.value));
+$('#f-route').addEventListener('change',e=>{const c=e.target.closest('input[type=checkbox][id^="s-"]');if(!c)return;readForm();const k=c.id.slice(2),need=needs(draft,SK[k]);
+  if(c.checked===!need)delete draft.skip[k];else draft.skip[k]=c.checked;drawRoute()});
+let descT=0;$('#f-desc').addEventListener('input',()=>{clearTimeout(descT);descT=setTimeout(()=>{if($('#sheet').hidden)return;readForm();drawServ();drawRoute()},400)});
 $('#frm').addEventListener('submit',async e=>{
   e.preventDefault();if(!db)return toast('Немає зв’язку з базою');
   readForm();
