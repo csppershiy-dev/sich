@@ -116,6 +116,7 @@ button{cursor:pointer}
 .ionb .arrow{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);color:var(--gold);animation:bob 1.1s ease-in-out infinite}
 .ionb .arrow svg{width:40px;height:40px}
 .ionb .arrow.br{left:auto;right:22px;transform:none}
+.ionb .arrow.bl{left:calc(28% - 20px);transform:none}
 .ionb .arrow.top{bottom:auto;top:calc(6px + env(safe-area-inset-top,0px));left:auto;right:18px;transform:none;animation:bobu 1.1s ease-in-out infinite}
 @keyframes bob{0%,100%{translate:0 0}50%{translate:0 8px}}
 @keyframes bobu{0%,100%{translate:0 0}50%{translate:0 -8px}}
@@ -697,13 +698,14 @@ function instHtml(top){
   if(standalone()||inApp())return '';
   const x=top?'<button class="ix" type="button" data-instx aria-label="Закрити">×</button>':'';
   if(instEvt)return `<img src="icon-192.png" alt=""><p>Встановіть «Заявки» як застосунок — іконка з’явиться на телефоні.</p><button class="ib" type="button" data-inst>Встановити</button>${x}`;
-  if(isIOS())return `<img src="icon-192.png" alt=""><p>Додайте іконку на телефон: натисніть «Поділитися» ${SHARE_ICO} внизу екрана, потім «На початковий екран».</p>${x}`;
+  if(isIOS())return `<img src="icon-192.png" alt=""><p>Додайте іконку на телефон: меню Safari (☰ біля адреси або ⋯) → «Поділитися» ${SHARE_ICO} → «На початковий екран».</p>${x}`;
   if(isMobile())return `<img src="icon-192.png" alt=""><p>Додайте іконку на телефон: меню браузера ⋮ → «Додати на головний екран».</p>${x}`;
   return '';
 }
 /* ---------- first screen on phones: install the icon ---------- */
 const isCriOS=()=>/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
-const ICO={share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>',plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>'};
+const ICO={share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>',plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',lines:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>',more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 10.5l4 4 4-4"/></svg>'};
+const safariVer=()=>{const m=/Version\/(\d+)/.exec(navigator.userAgent);return m?+m[1]:0};
 const iosLabels=()=>{const l=(navigator.language||'uk').slice(0,2).toLowerCase();
   return l==='ru'?{share:'Поделиться',home:'На экран „Домой“',add:'Добавить'}:l==='uk'?{share:'Поділитися',home:'На початковий екран',add:'Додати'}:l==='bg'?{share:'Споделяне',home:'Към начален екран',add:'Добави'}:{share:'Share',home:'Add to Home Screen',add:'Add'}};
 const instSkipped=()=>{try{return sessionStorage.getItem('sich-inst-skip')==='1'}catch{return false}};
@@ -712,14 +714,21 @@ function drawOnboard(){
   if(!isMobile()||standalone()||inApp()||instSkipped()){el.hidden=true;return}
   const st=(n,t)=>`<li><b class="n">${n}</b><span>${t}</span></li>`;let body='',arrow='';
   if(instEvt){body=`<p class="lead">Одна кнопка — і на телефоні з’явиться іконка «Заявки». Відкривайте заявки з неї, як звичайний застосунок.</p><button class="go1" type="button" data-inst>Встановити застосунок</button>`}
-  else if(isIOS()){const L=iosLabels(),cr=isCriOS();
+  else if(isIOS()){const L=iosLabels(),cr=isCriOS(),v=safariVer();
+    const dots=`<i>${ICO.dots.replace('<svg','<svg style="transform:rotate(90deg)"')}</i>`,sh=`<i>${ICO.share}</i>`;
+    const UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg>',DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>';
+    let s1,cls;
+    if(cr){s1=`Натисніть ${sh} «${L.share}» вгорі праворуч, біля адреси`;cls='top'}
+    else if(v>=27){s1=`Натисніть <i>${ICO.lines}</i> (три рисочки) <b>ліворуч в адресному рядку</b> внизу. Якщо рядок згорнувся — спершу торкніться адреси. Якщо внизу є ${sh} — натисніть її й переходьте до кроку 3`;cls='bl'}
+    else if(v===26){s1=`Натисніть ${dots} (три крапки) внизу праворуч. Якщо внизу є ${sh} — натисніть її й переходьте до кроку 3`;cls='br'}
+    else{s1=`Натисніть ${sh} «${L.share}» на панелі внизу (або вгорі). Якщо її не видно — торкніться адреси; якщо є лише ${dots} чи <i>${ICO.lines}</i> — натисніть їх`;cls=''}
     body=`<p class="lead">5 кроків — і «Заявки» відкриватимуться з іконки, як застосунок. Назви кнопок — як на вашому телефоні:</p><ol>${
-      st(1,cr?`Натисніть <i>${ICO.share}</i> «${L.share}» вгорі праворуч, біля адреси`:`Натисніть <i>${ICO.dots.replace('<svg','<svg style="transform:rotate(90deg)"')}</i> (три крапки) внизу праворуч. Якщо внизу є <i>${ICO.share}</i> — натисніть її й переходьте до кроку 3`)}${
-      cr?'':st(2,`У меню натисніть <i>${ICO.share}</i> «${L.share}»`)}${
-      st(cr?2:3,`Прокрутіть список униз і натисніть <i>${ICO.plus}</i> «${L.home}»`)}${
+      st(1,s1)}${
+      cr?'':st(2,`У меню натисніть ${sh} «${L.share}»`)}${
+      st(cr?2:3,`Прокрутіть список униз${v>=27?` або натисніть круглу кнопку зі стрілкою вниз <i>${ICO.more}</i>`:''} і натисніть <i>${ICO.plus}</i> «${L.home}»`)}${
       st(cr?3:4,`Угорі праворуч натисніть «${L.add}»`)}${
       st(cr?4:5,'На робочому столі з’явиться іконка «Заявки». Відкрийте її та увійдіть уже в ній')}</ol>`;
-    arrow=cr?'<div class="arrow top" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>':'<div class="arrow br" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></div>'}
+    arrow=`<div class="arrow ${cls}" aria-hidden="true">${cls==='top'?UP:DOWN}</div>`}
   else{body=`<p class="lead">Щоб заявки відкривались з іконки, як застосунок:</p><ol>${st(1,`Натисніть <i>${ICO.dots}</i> меню вгорі праворуч`)}${st(2,'Виберіть «Встановити застосунок» або «Додати на головний екран»')}${st(3,'Відкрийте іконку «Заявки» й увійдіть у ній')}</ol>`;arrow='<div class="arrow top" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>'}
   $('#ionbBody').innerHTML=`<img class="ic" src="icon-192.png" alt=""><h2>Встановіть «Заявки» на телефон</h2>${body}<button class="skip" type="button" data-iskip>Пропустити — відкрити в браузері</button>${arrow}`;
   el.hidden=false;
