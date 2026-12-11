@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Заявки майстерні</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#15171a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Заявки">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a small workshop team, used one-handed on a phone
+   IDEA the shop's route card (маршрутна карта): every gun travels a line of stations
+   PICTURE a blued-steel route strip: stations with how many orders sit there now and for how long, the bottleneck marked
+   COLOUR white / near-black ground, blued steel #15171a band, gold #c9952e for the route, oxide red for what is stuck
+   TYPE Manrope 800 for numbers and titles, Manrope for text
+   LAYOUT phone: title, route strip, filters, cards, bottom tab bar; laptop: tabs in header, cards in two columns */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111316);--ink:light-dark(#16181b,#ecebe6);--mute:light-dark(#5d6570,#9aa2ad);--panel:light-dark(#f4f3ef,#1b1e23);--line:light-dark(#e1dfd9,#2c3038);--gold:#c9952e;--goldi:light-dark(#8a6414,#e2b65a);--red:light-dark(#c23b1d,#ff7d5e);--steel:#15171a;--steel2:#22262c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.nw{white-space:nowrap}.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--steel);color:#ecebe6;padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap}
+.top h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
+.top h1 small{display:block;font-size:13px;font-weight:500;color:#9aa2ad;letter-spacing:0}
+.tabs{display:none;gap:4px}
+.tabs a,.bnav a{color:inherit;text-decoration:none;font-weight:700;font-size:15px;padding:10px 14px;border-radius:10px}
+.tabs a[aria-current=page]{background:var(--steel2);color:var(--gold)}
+.ghost{background:none;border:1px solid #3a3f47;border-radius:10px;min-height:40px;padding:0 12px;color:#ecebe6;font-weight:600}
+.bnav{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--steel);color:#c9ccd1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid #2c3038}
+.bnav a{display:grid;place-items:center;min-height:58px;font-size:13px;border-radius:0}
+.bnav a[aria-current=page]{color:var(--gold)}
+.bnav svg{width:22px;height:22px;margin-bottom:2px}
+@media(min-width:760px){.tabs{display:flex}.bnav{display:none}body{padding-bottom:40px}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Заявки майстерні<small id="sync">Підключаємося…</small></h1>
+    <nav class="tabs" aria-label="Розділи"><a href="#zayavky">Заявки</a><a href="#moi">Мої задачі</a><a href="#etapy">Етапи</a><a href="#analityka">Аналітика</a></nav>
+    <button class="ghost" id="teamBtn" type="button">Команда</button>
+    <button class="ghost" id="outBtn" type="button" title="Вийти">Вийти</button>
+  </div>
+</header>
+<nav class="bnav" aria-label="Розділи">
+  <a href="#zayavky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Заявки</a>
+  <a href="#moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Мої</a>
+  <a href="#etapy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h2M14.5 12h2"/></svg>Етапи</a>
+  <a href="#analityka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Аналітика</a>
+</nav>
+
+<style>
+.plashka{background:#c23b1d;color:#fff;font-size:15px}
+.plashka .wrap{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;min-height:48px;padding-block:8px}
+.plashka a{color:#fff;font-weight:800;margin-left:auto;text-decoration:underline;text-underline-offset:3px}
+.plashka.soft{background:var(--gold);color:#15171a}.plashka.soft a{color:#15171a}
+</style>
+<div class="plashka" id="plashka" hidden></div>
+<style>
+.gate{position:fixed;inset:0;z-index:80;background:var(--steel);color:#ecebe6;display:grid;place-items:center;padding:24px}
+.gate[hidden]{display:none}
+.gbox{max-width:380px;width:100%;text-align:center}
+.gbox h2{font-size:30px;line-height:1.1;margin:0 0 8px;letter-spacing:-.02em}
+.gbox p{color:#aab0b8;margin:0 0 22px}
+.gbtn{min-height:52px;width:100%;border:0;border-radius:12px;background:var(--gold);color:#15171a;font-weight:800;font-size:16px}
+.gbtn.alt{background:none;border:1px solid #3a3f47;color:#ecebe6;margin-top:10px}
+.who{font-size:13px;color:#9aa2ad}
+</style>
+<div class="gate" id="gate"><div class="gbox">
+  <h2>Заявки майстерні</h2>
+  <p id="gMsg">Вхід лише для команди майстерні.</p>
+  <button class="gbtn" id="gIn" type="button">Увійти через Google</button>
+  <button class="gbtn alt" id="gOut" type="button" hidden>Вийти з цього акаунта</button>
+</div></div>
+
+<style>
+.route{background:var(--steel);color:#ecebe6;padding:4px 0 20px}
+.route p{margin:0 0 12px;font-size:16px;max-width:70ch;color:#cfd2d6}
+.route p b{color:#fff}
+.stations{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;padding-bottom:6px;scrollbar-width:thin}
+.stn{flex:0 0 auto;width:112px;scroll-snap-align:start;position:relative;background:none;border:0;color:inherit;text-align:left;padding:0 8px 0 0}
+.stn::before{content:"";position:absolute;left:14px;right:0;top:15px;height:3px;background:#3a3f47}
+.stn:last-child::before{display:none}
+.stn .dot{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--steel2);border:3px solid #4a505a;font-weight:800;font-size:14px}
+.stn.on .dot{border-color:var(--gold);color:#fff}
+.stn.hot .dot{border-color:#ff7d5e;background:#ff7d5e;color:#15171a}
+.stn b{display:block;margin-top:8px;font-size:13px;line-height:1.2;font-weight:700}
+.stn .m{display:block;font-size:13px;color:#9aa2ad}
+.stn.hot .m{color:#ff9b82}
+</style>
+<section id="v-zayavky" class="view">
+  <div class="route"><div class="wrap">
+    <p id="routeText">Маршрут виробу по майстерні.</p>
+    <div class="stations" id="stations" aria-label="Етапи зараз"></div>
+  </div></div>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 0 8px}
+.search{flex:1 1 220px;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 14px;font-size:16px}
+.sel{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 10px;font-size:15px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.chip{flex:none;min-height:38px;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:0 14px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{font-style:normal;opacity:.65;margin-left:4px}
+.list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding-bottom:72px}
+@media(min-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;box-shadow:0 1px 0 var(--line)}
+.card:hover{border-color:var(--gold)}
+.r1{display:flex;align-items:center;gap:8px}
+.no{font-weight:800;font-size:15px}
+.pill{font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:color-mix(in srgb,var(--s) 16%,transparent);color:var(--s);white-space:nowrap}
+.amt{margin-left:auto;font-weight:800;white-space:nowrap}
+.cl{margin:6px 0 2px;font-weight:700;font-size:16px}
+.ds{font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.r4{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:8px;font-size:13.5px;color:var(--mute)}
+.warn{color:var(--red);font-weight:700}
+.mini{display:flex;gap:3px;margin-left:auto}
+.mini i{width:14px;height:5px;border-radius:3px;background:var(--line)}
+.mini i.a{background:var(--gold)}.mini i.b{background:var(--ink)}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+.fab{position:fixed;z-index:21;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));min-height:52px;padding:0 20px;border:0;border-radius:99px;background:var(--gold);color:#15171a;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+@media(min-width:760px){.fab{bottom:24px}}
+</style>
+  <div class="wrap">
+    <div class="tools">
+      <input class="search" id="q" type="search" placeholder="Пошук: ім’я, телефон, модель, №" aria-label="Пошук">
+      <select class="sel" id="fMan" aria-label="Менеджер"></select>
+      <select class="sel" id="sort" aria-label="Сортування"><option value="new">Спочатку нові</option><option value="idle">Найдовше без руху</option><option value="sum">Найбільша сума</option></select>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Фільтр статусу"></div>
+    <div class="list" id="list"></div>
+  </div>
+</section>
+
+<style>
+.mine{padding-top:20px}
+.mine h2{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.1;letter-spacing:-.02em}
+.mine .sub{margin:6px 0 12px;color:var(--mute)}
+.tasks{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding-bottom:40px}
+@media(min-width:900px){.tasks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.task{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;padding:4px 12px 12px;background:var(--bg)}
+.task.bad{border-left-color:var(--red)}.task.nod{border-left-color:var(--gold)}.task.ok{border-left-color:#2e8f57}
+.task .card{border:0;box-shadow:none;padding:8px 0 6px}
+.task .tt{font-weight:800;font-size:16px}
+.dueRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}
+.dueRow input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px}
+.dueRow b{font-weight:800}.dueRow .bad{color:var(--red)}.dueRow .nod{color:var(--goldi)}
+</style>
+<section id="v-moi" class="view" hidden>
+  <div class="wrap mine">
+    <h2 id="mHead">Мої задачі</h2>
+    <p class="sub">Оберіть себе. Задача з’являється, коли заявка доходить до вашого етапу. Поставте термін — і дотримуйтесь його.</p>
+    <div class="chips" id="mePick" role="group" aria-label="Хто я"></div>
+    <div class="tasks" id="mine"></div>
+  </div>
+</section>
+
+<style>
+.board{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px max(16px,env(safe-area-inset-left,0px)) 16px;align-items:flex-start}
+.col{flex:0 0 min(300px,82vw);scroll-snap-align:start;background:var(--panel);border-radius:14px;padding:10px}
+.col h3{margin:2px 4px 10px;font-size:16px;display:flex;gap:8px;align-items:baseline}
+.col h3 span{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600}
+.col.hot{outline:2px solid var(--red)}
+.col .card{margin-bottom:8px;padding:10px 12px}
+.col .cl{font-size:15px;margin:4px 0 0}
+.bhead{padding-top:20px}
+.bhead h2{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.1;letter-spacing:-.02em}
+.bhead p{margin:6px 0 0;color:var(--mute)}
+</style>
+<section id="v-etapy" class="view" hidden>
+  <div class="wrap bhead"><h2>Де зараз кожен виріб</h2><p>Колонки — етапи маршруту. Число на картці — скільки днів виріб стоїть на цьому етапі; червоне — довше норми.</p></div>
+  <div class="board" id="board"></div>
+</section>
+
+<style>
+.stats{padding-top:20px}
+.stats h2{margin:0;font-size:clamp(26px,4.4vw,40px);line-height:1.08;letter-spacing:-.02em;max-width:24ch;text-wrap:balance}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0 26px}
+.kpi{background:var(--bg);padding:14px}
+.kpi b{display:block;font-size:clamp(20px,3vw,26px);font-weight:800;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.grid2{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats h3{font-size:19px;margin:0 0 4px;letter-spacing:-.01em}
+.stats .sub{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar i{height:22px;border-radius:4px;background:var(--gold);display:block;min-width:2px}
+.bars.w .bar{grid-template-columns:7.6em minmax(0,1fr) auto}
+.bar.now i{background:var(--ink)}
+.bar em{font-style:normal;font-weight:700;white-space:nowrap;text-align:right;min-width:6.5em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:8px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.hot td{color:var(--red);font-weight:700}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<section id="v-analityka" class="view" hidden>
+  <div class="wrap stats">
+    <h2 id="sHead">Аналітика</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div><h3>Виручка по місяцях</h3><p class="sub">Сума заявок за датою заявки, без скасованих</p><div class="bars" id="sRev"></div></div>
+      <div><h3>Скільки триває кожен етап</h3><p class="sub" id="sLead"></p><div class="scroll"><table id="sStages"></table></div><p class="note" id="sGap"></p></div>
+      <div><h3>Менеджери</h3><p class="sub">Хто веде заявки і де вони зависають</p><div class="scroll"><table id="sMan"></table></div></div>
+      <div><h3>Відповідальні</h3><p class="sub">Задачі зараз, терміни і зриви по кожній людині</p><div class="scroll"><table id="sWho"></table></div></div>
+      <div><h3>Послуги</h3><p class="sub">Скільки заявок і на яку суму</p><div class="bars w" id="sServ"></div></div>
+    </div>
+  </div>
+</section>
+
+<button class="fab" id="add" type="button">+ Заявка</button>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,11,13,.55);display:flex;justify-content:center;align-items:flex-end}
+.sheet[hidden]{display:none}
+.pane{background:var(--bg);width:100%;max-width:640px;max-height:94vh;max-height:94dvh;overflow-y:auto;border-radius:18px 18px 0 0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+@media(min-width:760px){.sheet{align-items:center}.pane{border-radius:18px}}
+.ph{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--line);z-index:2}
+.ph h2{margin:0;font-size:20px;flex:1}
+.x{width:44px;height:44px;border:0;background:var(--panel);border-radius:12px;font-size:22px;line-height:1}
+.fl{display:block;margin-top:14px;font-size:13px;font-weight:600;color:var(--mute)}
+.in{display:block;width:100%;margin-top:4px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
+textarea.in{min-height:84px;resize:vertical}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg button{min-height:40px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--s,var(--ink));border-color:var(--s,var(--ink));color:#fff}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:14px}
+.links a{color:var(--goldi);font-weight:700}
+.rt{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.rt h3{margin:0 0 4px;font-size:17px}
+.stg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.stg b{font-size:15px}
+.stg .st-d{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 8px}
+.stg label{font-size:12.5px;color:var(--mute);font-weight:600}
+.stg .in{min-height:42px;margin:2px 0 0;font-size:15px;padding:6px 8px}
+.go{min-height:40px;border:0;border-radius:10px;padding:0 14px;font-weight:700;background:var(--gold);color:#15171a}
+.go.fin{background:var(--ink);color:var(--bg)}
+.go.ok{background:none;color:var(--mute);font-weight:600}
+.foot{position:sticky;bottom:0;background:var(--bg);display:flex;gap:10px;padding:12px 0 4px;border-top:1px solid var(--line);margin-top:16px}
+.save{flex:1;min-height:50px;border:0;border-radius:12px;background:var(--gold);color:#15171a;font-weight:800;font-size:16px}
+.del{min-height:50px;border:1px solid var(--line);border-radius:12px;background:none;padding:0 14px;color:var(--red);font-weight:700}
+.toast{position:fixed;z-index:60;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px}
+.mem{padding:12px 0;border-bottom:1px solid var(--line)}
+.mh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.mh b{font-size:16px}.mh span{flex:1;font-size:14px}
+.mh .del{min-height:40px}
+.mem .seg button{min-height:36px;font-size:13px}
+</style>
+<div class="sheet" id="sheet" hidden><div class="pane" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="ph"><h2 id="shT">Заявка</h2><button class="x" type="button" data-close aria-label="Закрити">×</button></div>
+  <form id="frm" autocomplete="off">
+    <div class="row2"><label class="fl">Дата заявки<input class="in" id="f-date" type="date"></label><label class="fl">Сума, ₴<input class="in" id="f-amount" type="number" inputmode="numeric" min="0" step="50"></label></div>
+    <label class="fl">Клієнт<input class="in" id="f-client" placeholder="Ім’я"></label>
+    <label class="fl">Контакт<input class="in" id="f-contact" placeholder="Телефон, Instagram @нік, Telegram"></label>
+    <div class="links" id="f-links"></div>
+    <div class="row2"><label class="fl">Модель<input class="in" id="f-model" list="models" placeholder="Форт 17"></label><label class="fl">Менеджер<select class="in" id="f-manager"></select></label></div>
+    <datalist id="models"></datalist>
+    <span class="fl">Послуги</span><div class="seg" id="f-serv"></div>
+    <label class="fl">Опис роботи<textarea class="in" id="f-desc"></textarea></label>
+    <span class="fl">Статус</span><div class="seg" id="f-status"></div>
+    <div class="row2"><label class="fl">Коментар до статусу<input class="in" id="f-snote" placeholder="Має привезти 23 числа"></label><label class="fl">Термін менеджера<input class="in" id="f-mdue" type="date"></label></div>
+    <label class="fl">Примітки<textarea class="in" id="f-notes"></textarea></label>
+    <div class="rt"><h3>Маршрут</h3><p class="note">Кнопка ставить сьогоднішню дату; дату можна виправити вручну. Пропускайте етапи, яких немає в замовленні.</p><div id="f-route"></div></div>
+    <div class="foot"><button class="del" id="del" type="button">Видалити</button><button class="save" type="submit">Зберегти</button></div>
+  </form>
+</div></div>
+
+<div class="sheet" id="teamSheet" hidden><div class="pane team" role="dialog" aria-modal="true" aria-labelledby="tmT">
+  <div class="ph"><h2 id="tmT">Команда</h2><button class="x" type="button" data-close aria-label="Закрити">×</button></div>
+  <p class="note">Позначте, хто за що відповідає. Коли заявка доходить до етапу, задача автоматично падає відповідальному. Email — це Google-пошта людини: з нею вона входить у CRM. Без email доступу немає. Додавати й прибирати людей може лише власник.</p>
+  <div id="tmList"></div>
+  <form id="tmForm"><div class="row2"><input class="in" id="tmName" placeholder="Ім’я" aria-label="Ім’я"><input class="in" id="tmEmail" type="email" placeholder="Email" aria-label="Email"></div><button class="save" type="submit" style="width:100%;margin-top:10px">Додати людину</button></form>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+{
+const FB_CONFIG={apiKey:"AIzaSyDCyGdQPvHcw0GCtbgtE-0LRKi1k-QkstM",authDomain:"maysternia-sich.firebaseapp.com",projectId:"maysternia-sich",storageBucket:"maysternia-sich.firebasestorage.app",messagingSenderId:"368534384114",appId:"1:368534384114:web:1a0d5285bebc70de13cf6b"};
+const OWNER='csp.pershiy@gmail.com';
+const fbApp=initializeApp(FB_CONFIG),auth=getAuth(fbApp),fs=initializeFirestore(fbApp,{ignoreUndefinedProperties:true});
+const wrapQ=qs=>({docs:qs.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:{fromCache:qs.metadata.fromCache}});
+const fdb={collection:p=>({onSnapshot:(n,e)=>onSnapshot(collection(fs,p),q=>n(wrapQ(q)),e),doc:id=>({set:b=>setDoc(doc(fs,p,id),b),update:b=>updateDoc(doc(fs,p,id),b),delete:()=>deleteDoc(doc(fs,p,id))})}),
+  doc:p=>({onSnapshot:(n,e)=>onSnapshot(doc(fs,p),s=>n({metadata:{fromCache:s.metadata.fromCache},data:()=>s.data()}),e),set:b=>setDoc(doc(fs,p),b)})};
+let userEmail='';
+const isOwner=()=>userEmail===OWNER;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={new:['Нова','#2f6fd6'],design:['Дизайн','#b07d1c'],wait:['Чекаємо клієнта','#737a85'],work:['В роботі','#d2562b'],done:['Видано','#2e8f57'],cancel:['Скасовано','#9a9ea5']};
+const ROLES=[['manager','Менеджер (клієнти)'],['design','Дизайн'],['docs','Листи / документи'],['metal','Підготовка металу'],['engr','Гравіювання'],['coat','Фарбування / золото'],['ox','Оксидування'],['asm','Збірка'],['issue','Видача / відправка']];
+const STAGES=[['design','Дизайн','designStart','designOk'],['docs','Лист / документи','docsIn','docsOut'],['metal','Підготовка металу','metalIn','metalOut'],['engr','Гравіювання','engrIn','engrOut'],['coat','Фарбування / золото','coatIn','coatOut'],['ox','Оксидування','oxIn','oxOut'],['asm','Збірка','asmIn','asmOut']];
+const COLS=[['new','Нові',2],['design','Дизайн',7],['docs','Лист / документи',7],['wait','Чекаємо клієнта',21],['queue','Черга в майстерні',3],['metal','Метал',4],['engr','Гравіювання',5],['coat','Фарбування',5],['ox','Оксидування',5],['asm','Збірка',3],['ready','Готово до видачі',3]];
+const CN=Object.fromEntries(COLS.map(c=>[c[0],c])),SN=Object.fromEntries(STAGES.map(s=>[s[0],s]));
+const SERV=[['Гравіювання',/грав|лазер|штих/i],['Оксидування',/окс/i],['Фарбування',/фарб|церак|cerak|покрас|н-\d|h-\d/i],['Золочення',/золот|gold/i],['Сертифікат',/сертиф/i]];
+const MON=['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'],MONF=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+let orders=[],members=[],db=null,me='',teamLoaded=false,filt='active',edit=null,draft=null;
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dn=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const span=(a,b)=>a&&b?Math.max(0,dn(b)-dn(a)):null;
+const fd=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'';
+const money=n=>n?Math.round(n).toLocaleString('uk-UA')+' ₴':'—';
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const r1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString('uk-UA');
+const dw=n=>{n=Math.round(n);const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'день':a>=2&&a<=4&&(b<12||b>14)?'дні':'днів')};
+const tags=o=>SERV.filter(s=>s[1].test((o.service||'')+' '+(o.desc||''))).map(s=>s[0]);
+try{me=localStorage.getItem('sich-me')||''}catch{}
+const team=()=>members.map(m=>m.name);
+const roleOwner=k=>(members.find(m=>(m.roles||[]).includes(k))||{}).name||'';
+const TT={new:'Зв’язатися з клієнтом',wait:'Клієнт думає — нагадати',queue:'Передати на наступний етап',ready:'Видати / відправити клієнту'};
+function task(o){
+  const p=info(o);if(!p)return null;
+  let k=p.k,title,owner;
+  if(k==='new'||k==='wait'||k==='queue'){title=TT[k];owner=o.manager||roleOwner('manager');k=k==='queue'?'queue':'manager'}
+  else if(k==='ready'){title=TT.ready;owner=roleOwner('issue')||o.manager||roleOwner('manager');k='issue'}
+  else{title=SN[k][1];owner=(o.who||{})[k]||roleOwner(k)}
+  const due=(o.due||{})[k]||'',t=today();
+  return{...p,tk:k,title,owner,due,overdue:!!due&&due<t,noDue:!due};
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+
+function pos(o){
+  if(o.status==='done'||o.status==='cancel')return null;
+  const s=o.st||{};
+  if(o.status==='new')return{k:'new',since:o.statusAt||o.date};
+  if(o.status==='wait')return{k:'wait',since:o.statusAt||o.date};
+  let cur=null,last=null;
+  for(const g of STAGES){const a=s[g[2]],b=s[g[3]];if(a&&!b)cur={k:g[0],since:a,who:(o.who||{})[g[0]]};if(b&&(!last||b>last))last=b}
+  if(cur)return cur;
+  if(o.status==='design')return{k:'design',since:s.designStart||o.statusAt||o.date};
+  if(s.asmOut)return{k:'ready',since:s.asmOut};
+  return{k:'queue',since:last||o.statusAt||o.date};
+}
+const lastMove=o=>[o.date,o.statusAt,...Object.values(o.st||{}),(o.upd||'').slice(0,10)].filter(Boolean).sort().pop();
+function info(o){const p=pos(o),t=today();if(!p)return null;const d=span(p.since,t)??0,idle=span(lastMove(o),t)??0;return{...p,d,idle,late:d>CN[p.k][2]}}
+
+/* ---------- list ---------- */
+const CH=[['active','Активні',o=>!['done','cancel'].includes(o.status)],['late','Прострочені',o=>info(o)?.late],['new','Нові',o=>o.status==='new'],['design','Дизайн',o=>o.status==='design'],['wait','Чекаємо',o=>o.status==='wait'],['work','В роботі',o=>o.status==='work'],['done','Видано',o=>o.status==='done'],['cancel','Скасовано',o=>o.status==='cancel'],['all','Усі',()=>true]];
+function miniRoute(o){const s=o.st||{};return '<span class="mini" aria-hidden="true">'+STAGES.map(g=>`<i class="${s[g[3]]?'b':s[g[2]]?'a':''}"></i>`).join('')+'</span>'}
+function card(o,board){
+  const i=info(o),st=ST[o.status]||ST.new,tg=tags(o),tk=task(o);
+  const where=i?(CN[i.k][1]+' · '+dw(i.d)):(o.st?.issued?'Видано '+fd(o.st.issued):fd(o.date));
+  return `<button class="card" type="button" data-id="${esc(o.id)}"><div class="r1"><span class="no">№${esc(o.n)}</span>${board?'':`<span class="pill" style="--s:${st[1]}">${esc(st[0])}</span>`}<span class="amt">${o.amount?esc(money(o.amount)):''}</span></div>
+  <div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</div>
+  ${board?'':`<div class="ds">${esc(o.statusNote?o.statusNote+' — ':'')}${esc(o.desc||o.service||'')}</div>`}
+  <div class="r4"><span class="${i&&i.late?'warn':''}">${esc(board&&i?dw(i.d):where)}</span>${tg.length&&!board?`<span>${esc(tg.join(', '))}</span>`:''}${tk?`<span class="${tk.overdue?'warn':''}">${esc(tk.owner||'нікому не призначено')}${tk.due?' · до '+fd(tk.due):' · без терміну'}</span>`:''}${miniRoute(o)}</div></button>`;
+}
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase(),man=$('#fMan').value,sort=$('#sort').value;
+  $('#chips').innerHTML=CH.map(c=>`<button class="chip" type="button" data-f="${c[0]}" aria-pressed="${filt===c[0]}">${c[1]}<i>${orders.filter(c[2]).length}</i></button>`).join('');
+  const f=CH.find(c=>c[0]===filt)[2];
+  let a=orders.filter(f).filter(o=>!man||(man==='-'?!o.manager:o.manager===man)).filter(o=>!q||[o.n,o.client,o.contact,o.model,o.desc,o.service,o.statusNote].join(' ').toLowerCase().includes(q));
+  if(sort==='idle')a.sort((x,y)=>(info(y)?.idle??-1)-(info(x)?.idle??-1));
+  else if(sort==='sum')a.sort((x,y)=>(y.amount||0)-(x.amount||0));
+  else a.sort((x,y)=>(y.date||'').localeCompare(x.date||'')||y.n-x.n);
+  $('#list').innerHTML=a.length?a.map(o=>card(o)).join(''):`<p class="empty">${orders.length?'Нічого не знайдено':'Заявок ще немає — натисніть «+ Заявка».'}</p>`;
+}
+function renderRoute(){
+  const act=orders.map(o=>({o,i:info(o)})).filter(x=>x.i);
+  const by={};for(const c of COLS)by[c[0]]=act.filter(x=>x.i.k===c[0]);
+  let hot=null,hs=0;for(const c of COLS){if(c[0]==='wait')continue;const s=by[c[0]].reduce((t,x)=>t+x.i.d,0);if(s>hs){hs=s;hot=c[0]}}
+  $('#stations').innerHTML=COLS.map(c=>{const a=by[c[0]],m=avg(a.map(x=>x.i.d));return `<button class="stn ${a.length?'on':''} ${c[0]===hot?'hot':''}" type="button" data-col="${c[0]}"><span class="dot">${a.length}</span><b>${c[1]}</b><span class="m">${a.length?'сер. '+dw(m):'порожньо'}</span></button>`}).join('');
+  const inShop=act.filter(x=>!['new','wait','design'].includes(x.i.k)).length;
+  $('#routeText').innerHTML=hot?`Зараз <b>${act.length}</b> активних заявок, у майстерні — <b>${inShop}</b>. Вузьке місце — <b>${esc(CN[hot][1].toLowerCase())}</b>: ${by[hot].length} шт., у середньому ${esc(dw(avg(by[hot].map(x=>x.i.d))))}.`:`Активних заявок: <b>${act.length}</b>.`;
+  return {by,hot};
+}
+/* ---------- my tasks ---------- */
+function myTasks(){return orders.map(o=>({o,t:task(o)})).filter(x=>x.t&&(me==='*'||x.t.owner===me||(me==='-'&&!x.t.owner)))}
+function renderMine(){
+  const ns=team();
+  $('#mePick').innerHTML=ns.map(n=>`<button class="chip" type="button" data-me="${esc(n)}" aria-pressed="${me===n}">${esc(n)}</button>`).join('')+`<button class="chip" type="button" data-me="*" aria-pressed="${me==='*'}">Усі задачі</button><button class="chip" type="button" data-me="-" aria-pressed="${me==='-'}">Не призначені</button>`;
+  if(!me){$('#mHead').textContent='Хто ви?';$('#mine').innerHTML=`<p class="empty">${ns.length?'Оберіть себе вгорі — покажу ваші задачі.':'Спершу додайте людей у «Команда» і позначте, хто за що відповідає.'}</p>`;return}
+  const a=myTasks().sort((x,y)=>(y.t.overdue-x.t.overdue)||(y.t.noDue-x.t.noDue)||(x.t.due||'').localeCompare(y.t.due||'')||y.t.d-x.t.d);
+  const od=a.filter(x=>x.t.overdue).length,nd=a.filter(x=>x.t.noDue).length;
+  $('#mHead').textContent=(me==='*'?'Усі задачі':me==='-'?'Задачі без відповідального':me)+': '+a.length+(od?' · прострочено '+od:'')+(nd?' · без терміну '+nd:'');
+  const t0=today();
+  $('#mine').innerHTML=a.map(({o,t})=>`<div class="task ${t.overdue?'bad':t.noDue?'nod':'ok'}"><button class="card" type="button" data-id="${esc(o.id)}"><div class="r1"><span class="tt">${esc(t.title)}</span><span class="amt mute">№${esc(o.n)}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</div><div class="r4"><span class="${t.late?'warn':''}">стоїть ${esc(dw(t.d))}</span>${me==='*'?`<span>${esc(t.owner||'не призначено')}</span>`:''}</div></button>
+  <div class="dueRow"><label>Термін <input type="date" data-due="${esc(o.id)}" data-k="${t.tk}" value="${esc(t.due)}" min="${t0}"></label>${t.overdue?`<b class="bad">Прострочено на ${esc(dw(span(t.due,t0)))}</b>`:t.noDue?'<b class="nod">Постав термін, коли зробиш</b>':`<span>до ${fd(t.due)}</span>`}</div></div>`).join('')||'<p class="empty">Задач немає.</p>';
+}
+function renderBanner(){
+  const b=$('#plashka');
+  if(!me){b.className='plashka soft';b.hidden=!members.length;b.innerHTML=`<div class="wrap"><span>Оберіть себе, щоб бачити свої задачі й терміни.</span><a href="#moi">Хто я →</a></div>`;return}
+  const a=myTasks(),od=a.filter(x=>x.t.overdue).length,nd=a.filter(x=>x.t.noDue).length;
+  if(!od&&!nd||location.hash==='#moi'){b.hidden=true;return}
+  b.className='plashka'+(od?'':' soft');b.hidden=false;
+  const who=me==='*'?'У команди':me==='-'?'Без відповідального':esc(me)+', у тебе';
+  b.innerHTML=`<div class="wrap"><span><b>${who}</b> ${od?od+' прострочено':''}${od&&nd?' і ':''}${nd?nd+' без терміну':''}.</span><a href="#moi">Поставити терміни →</a></div>`;
+}
+/* ---------- board ---------- */
+function renderBoard(){
+  const {by,hot}=renderRoute();
+  $('#board').innerHTML=COLS.map(c=>{const a=by[c[0]].sort((x,y)=>y.i.d-x.i.d);return `<div class="col ${c[0]===hot?'hot':''}" id="col-${c[0]}"><h3>${c[1]} <small class="mute">${a.length}</small><span>норма ${dw(c[2])}</span></h3>${a.map(x=>card(x.o,1)).join('')||'<p class="empty" style="padding:12px 0">Порожньо</p>'}</div>`}).join('');
+}
+/* ---------- stats ---------- */
+function rows(head,body){return '<thead><tr>'+head.map(h=>`<th class="${h[1]||''}">${h[0]}</th>`).join('')+'</tr></thead><tbody>'+body.join('')+'</tbody>'}
+function renderStats(){
+  const t=today(),ym=t.slice(0,7),live=orders.filter(o=>o.status!=='cancel');
+  const months={};for(const o of live){const k=(o.date||'').slice(0,7);if(!k)continue;(months[k]??={s:0,n:0});months[k].s+=+o.amount||0;months[k].n++}
+  const mk=Object.keys(months).sort(),mx=Math.max(1,...mk.map(k=>months[k].s));
+  $('#sRev').innerHTML=mk.map(k=>`<div class="bar ${k===ym?'now':''}"><span>${MON[+k.slice(5)-1]} ${k.slice(2,4)}<small class="mute"> · ${months[k].n}</small></span><i style="width:${months[k].s/mx*100}%"></i><em>${money(months[k].s)}</em></div>`).join('')||'<p class="mute">Немає даних</p>';
+  const paid=live.filter(o=>+o.amount>0),total=paid.reduce((a,o)=>a+ +o.amount,0);
+  const act=orders.map(info).filter(Boolean),late=act.filter(i=>i.late).length;
+  const lead=orders.filter(o=>o.st?.issued&&o.date).map(o=>span(o.date,o.st.issued));
+  const k=[[money(months[ym]?.s),'виручка, '+MONF[+ym.slice(5)-1]],[money(total),'усього в базі'],[money(paid.length?total/paid.length:0),'середній чек'],[act.length,'активних заявок'],[late,'прострочені етапи'],[med(lead)==null?'—':dw(med(lead)),'від заявки до видачі (медіана)']];
+  $('#kpis').innerHTML=k.map(x=>`<div class="kpi"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join('');
+  // stages
+  const sr=STAGES.map(g=>{const done=orders.map(o=>span(o.st?.[g[2]],o.st?.[g[3]])).filter(v=>v!=null);const now=act.filter(i=>i.k===g[0]);return{g,n:done.length,a:avg(done),now:now.length,max:now.length?Math.max(...now.map(i=>i.d)):null}});
+  const q=act.filter(i=>i.k==='queue');
+  const worst=[...sr].filter(x=>x.a!=null).sort((x,y)=>y.a-x.a)[0];
+  $('#sStages').innerHTML=rows([['Етап'],['Закрито','n'],['Сер. днів','n'],['Зараз','n'],['Найдовше зараз','n']],sr.map(x=>`<tr class="${x===worst?'hot':''}"><td>${x.g[1]}</td><td class="n">${x.n}</td><td class="n">${r1(x.a)}</td><td class="n">${x.now}</td><td class="n">${x.max==null?'—':dw(x.max)}</td></tr>`).concat([`<tr><td>Черга між етапами</td><td class="n">—</td><td class="n">—</td><td class="n">${q.length}</td><td class="n">${q.length?dw(Math.max(...q.map(i=>i.d))):'—'}</td></tr>`]));
+  const gaps=[];for(const o of orders){const iv=STAGES.map(g=>[o.st?.[g[2]],o.st?.[g[3]]]).filter(v=>v[0]&&v[1]).sort((a,b)=>a[0].localeCompare(b[0]));for(let j=1;j<iv.length;j++)gaps.push(span(iv[j-1][1],iv[j][0]))}
+  $('#sLead').textContent=lead.length?`Від заявки до видачі в середньому ${dw(avg(lead))} (${lead.length} заявок з датою видачі).`:'Ще немає заявок з датою видачі.';
+  $('#sGap').textContent=gaps.length?`Між етапами виріб лежить у середньому ${dw(avg(gaps))} (${gaps.length} передач).`:'Коли в заявках будуть відмічені кілька етапів, тут з’явиться час очікування між ними.';
+  $('#sHead').textContent=worst?`Найдовше триває ${worst.g[1].toLowerCase()} — у середньому ${dw(worst.a)}`:'Аналітика майстерні';
+  // managers
+  const em=o=>o.manager||roleOwner('manager');
+  const mans=[...new Set([...members.filter(m=>(m.roles||[]).includes('manager')).map(m=>m.name),...orders.map(em)])];
+  const mr=mans.map(m=>{const a=orders.filter(o=>em(o)===m);if(!a.length)return null;const ii=a.map(info).filter(Boolean),ld=a.filter(o=>o.st?.issued).map(o=>span(o.date,o.st.issued));return{m,n:a.length,done:a.filter(o=>o.status==='done').length,s:a.filter(o=>o.status!=='cancel').reduce((x,o)=>x+(+o.amount||0),0),ld:avg(ld),act:ii.length,late:ii.filter(i=>i.late).length}}).filter(Boolean).sort((a,b)=>b.n-a.n);
+  $('#sMan').innerHTML=rows([['Менеджер'],['Заявок','n'],['Видано','n'],['Сума','n'],['До видачі','n'],['Активні','n'],['Прострочені','n']],mr.map(x=>`<tr class="${x.late&&x.late===Math.max(...mr.map(y=>y.late))?'hot':''}"><td>${esc(x.m||'Не вказано')}</td><td class="n">${x.n}</td><td class="n">${x.done}</td><td class="n">${money(x.s)}</td><td class="n">${x.ld==null?'—':dw(x.ld)}</td><td class="n">${x.act}</td><td class="n">${x.late}</td></tr>`));
+  // responsible people
+  const tasks=orders.map(task).filter(Boolean),wm={};
+  const P=n=>wm[n||'']??={now:0,nd:0,od:0,miss:0,d:[]};
+  for(const n of team())P(n);
+  for(const t of tasks){const x=P(t.owner);x.now++;if(t.noDue)x.nd++;if(t.overdue){x.od++;x.miss++}}
+  for(const o of orders)for(const g of STAGES){const w=(o.who||{})[g[0]]||roleOwner(g[0]),b=o.st?.[g[3]],du=(o.due||{})[g[0]];if(!b)continue;const x=P(w);const v=span(o.st?.[g[2]],b);if(v!=null)x.d.push(v);if(du&&b>du)x.miss++}
+  const wr=Object.entries(wm).filter(([w,x])=>w||x.now).sort((a,b)=>(b[1].od+b[1].nd)-(a[1].od+a[1].nd)||b[1].miss-a[1].miss);
+  const worstW=wr.find(([w,x])=>x.od+x.nd>0);
+  $('#sWho').innerHTML=wr.length?rows([['Людина'],['Задач','n'],['Без терміну','n'],['Прострочено','n'],['Зірвано термінів','n'],['Сер. днів на етапі','n']],wr.map(([w,x])=>`<tr class="${worstW&&worstW[0]===w?'hot':''}"><td>${esc(w||'Не призначено')}</td><td class="n">${x.now}</td><td class="n">${x.nd}</td><td class="n">${x.od}</td><td class="n">${x.miss}</td><td class="n">${r1(avg(x.d))}</td></tr>`)):'<tbody><tr><td class="mute">Додайте людей у «Команда» і позначте, хто за що відповідає.</td></tr></tbody>';
+  const sv=SERV.map(s=>{const a=live.filter(o=>tags(o).includes(s[0]));return{n:s[0],c:a.length,s:a.reduce((x,o)=>x+(+o.amount||0),0)}}).sort((a,b)=>b.c-a.c),sm=Math.max(1,...sv.map(x=>x.c));
+  $('#sServ').innerHTML=sv.map(x=>`<div class="bar"><span>${x.n}</span><i style="width:${x.c/sm*100}%"></i><em>${x.c} · ${money(x.s)}</em></div>`).join('');
+}
+function renderAll(){
+  const ms=[...new Set([...team(),...orders.map(o=>o.manager).filter(Boolean)])],cur=$('#fMan').value;
+  $('#fMan').innerHTML='<option value="">Усі менеджери</option>'+ms.map(m=>`<option>${esc(m)}</option>`).join('')+'<option value="-">Без менеджера</option>';$('#fMan').value=cur;
+  $('#models').innerHTML=[...new Set(orders.map(o=>(o.model||'').trim()).filter(Boolean))].sort().map(m=>`<option value="${esc(m)}">`).join('');
+  renderBoard();renderList();renderStats();renderMine();renderBanner();
+}
+/* ---------- order sheet ---------- */
+const sel=(list,v,empty)=>`<option value="">${empty}</option>`+[...new Set([...list,v].filter(Boolean))].map(m=>`<option ${m===v?'selected':''}>${esc(m)}</option>`).join('');
+function contactLinks(c){
+  const out=[];c=c||'';
+  for(const m of c.matchAll(/\+?\d[\d\s()-]{7,}\d/g)){const d=m[0].replace(/\D/g,'');const p=d.length===10?'+38'+d:'+'+d;out.push(`<a href="tel:${p}">${esc(p)}</a>`)}
+  for(const m of c.matchAll(/(inst\w*|інст\w*|ig|tg|тг|telegram|телеграм)?[:\s]*@([A-Za-z0-9._]{3,30})/gi)){const tgm=/^(tg|тг|telegram|телеграм)/i.test(m[1]||'');out.push(`<a href="https://${tgm?'t.me/':'instagram.com/'}${esc(m[2])}" target="_blank" rel="noopener">${tgm?'Telegram':'Instagram'} @${esc(m[2])}</a>`)}
+  return out.join('');
+}
+function drawRoute(){
+  const s=draft.st,w=draft.who;
+  $('#f-route').innerHTML=STAGES.map(g=>{const a=s[g[2]],b=s[g[3]];const btn=!a?`<button class="go" type="button" data-go="${g[0]}">Почати</button>`:!b?`<button class="go fin" type="button" data-go="${g[0]}">${g[0]==='design'?'Затверджено':'Завершити'}</button>`:`<span class="go ok">✓ ${dw(span(a,b))}</span>`;
+    return `<div class="stg"><b>${g[1]}</b>${btn}<div class="st-d"><label>Почато<input class="in" type="date" id="d-${g[2]}" value="${esc(a||'')}"></label><label>${g[0]==='design'?'Затверджено':'Готово'}<input class="in" type="date" id="d-${g[3]}" value="${esc(b||'')}"></label><label>Термін<input class="in" type="date" id="u-${g[0]}" value="${esc(draft.due[g[0]]||'')}"></label><label>Відповідальний<select class="in" id="w-${g[0]}">${sel(team(),w[g[0]],roleOwner(g[0])?'Авто: '+roleOwner(g[0]):'Не вказано')}</select></label></div></div>`}).join('')+
+  `<div class="stg"><b>Видано клієнту</b>${s.issued?`<span class="go ok">✓ ${fd(s.issued)}</span>`:`<button class="go fin" type="button" data-go="issued">Видати</button>`}<div class="st-d"><label>Дата видачі<input class="in" type="date" id="d-issued" value="${esc(s.issued||'')}"></label><label>Термін<input class="in" type="date" id="u-issue" value="${esc(draft.due.issue||'')}"></label></div></div>`;
+}
+function drawStatus(){$('#f-status').innerHTML=Object.entries(ST).map(([k,v])=>`<button type="button" data-st="${k}" style="--s:${v[1]}" aria-pressed="${draft.status===k}">${v[0]}</button>`).join('')}
+function drawServ(){const cur=(draft.service||'').split(/\s*[,+]\s*/).map(x=>x.trim().toLowerCase());$('#f-serv').innerHTML=SERV.map(s=>`<button type="button" data-sv="${s[0]}" aria-pressed="${cur.some(c=>s[1].test(c))}">${s[0]}</button>`).join('')}
+function readForm(){
+  const v=id=>$(id).value.trim();
+  Object.assign(draft,{date:v('#f-date')||today(),amount:v('#f-amount')?+v('#f-amount'):null,client:v('#f-client'),contact:v('#f-contact'),model:v('#f-model'),manager:v('#f-manager'),desc:v('#f-desc'),statusNote:v('#f-snote'),notes:v('#f-notes')});
+  for(const g of STAGES){draft.st[g[2]]=$('#d-'+g[2]).value;draft.st[g[3]]=$('#d-'+g[3]).value;draft.who[g[0]]=$('#w-'+g[0]).value;draft.due[g[0]]=$('#u-'+g[0]).value}
+  draft.st.issued=$('#d-issued').value;draft.due.issue=$('#u-issue').value;draft.due.manager=$('#f-mdue').value;
+}
+function openOrder(o){
+  edit=o||null;
+  draft=JSON.parse(JSON.stringify(o||{n:Math.max(0,...orders.map(x=>+x.n||0))+1,date:today(),status:'new',statusAt:today(),service:''}));
+  draft.st??={};draft.who??={};draft.due??={};
+  $('#shT').textContent=o?`Заявка №${draft.n}`:`Нова заявка №${draft.n}`;
+  const set=(id,v)=>$(id).value=v??'';
+  set('#f-date',draft.date);set('#f-amount',draft.amount);set('#f-client',draft.client);set('#f-contact',draft.contact);set('#f-model',draft.model);set('#f-desc',draft.desc);set('#f-snote',draft.statusNote);set('#f-mdue',draft.due.manager);set('#f-notes',draft.notes);
+  $('#f-manager').innerHTML=sel(team(),draft.manager,roleOwner('manager')?'Авто: '+roleOwner('manager'):'Не вказано');
+  $('#f-links').innerHTML=contactLinks(draft.contact);
+  $('#del').hidden=!o;$('#del').textContent='Видалити';delete $('#del').dataset.sure;
+  drawServ();drawStatus();drawRoute();
+  $('#sheet').hidden=false;document.body.style.overflow='hidden';
+  if(!o)setTimeout(()=>$('#f-client').focus(),50);
+}
+function closeSheets(){$('#sheet').hidden=true;$('#teamSheet').hidden=true;document.body.style.overflow='';edit=null}
+function setStatus(k){if(draft.status!==k){draft.status=k;draft.statusAt=today()}drawStatus()}
+$('#sheet').addEventListener('click',e=>{
+  if(e.target===e.currentTarget||e.target.closest('[data-close]'))return closeSheets();
+  const st=e.target.closest('[data-st]');if(st)return setStatus(st.dataset.st);
+  const sv=e.target.closest('[data-sv]');if(sv){sv.setAttribute('aria-pressed',sv.getAttribute('aria-pressed')!=='true');return}
+  const go=e.target.closest('[data-go]');if(go){
+    readForm();const k=go.dataset.go,t=today();
+    if(k==='issued'){draft.st.issued=t;setStatus('done')}
+    else{const g=SN[k];if(!draft.st[g[2]]){draft.st[g[2]]=t;if(k==='design'){if(['new','wait'].includes(draft.status))setStatus('design')}else if(k!=='docs'&&draft.status!=='work')setStatus('work')}else draft.st[g[3]]=t}
+    drawRoute();return;
+  }
+});
+$('#f-contact').addEventListener('input',e=>$('#f-links').innerHTML=contactLinks(e.target.value));
+$('#frm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return toast('Немає зв’язку з базою');
+  readForm();
+  const svs=[...document.querySelectorAll('#f-serv [aria-pressed=true]')].map(b=>b.dataset.sv);
+  const prev=(draft.service||'').split(/\s*[,+]\s*/).filter(x=>x&&!SERV.some(s=>s[1].test(x)));
+  draft.service=[...svs,...prev].join(', ');
+  if(draft.st.issued&&draft.status!=='done')draft.status='done';
+  draft.upd=new Date().toISOString();
+  const id=draft.id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const body={...draft};delete body.id;
+  const btn=e.submitter||$('.save');btn.disabled=true;
+  try{await db.collection('orders').doc(id).set(body);toast('Збережено');closeSheets()}
+  catch(err){toast(err&&err.code==='permission-denied'?'Немає прав на зміну':'Не вдалося зберегти, спробуйте ще раз')}
+  btn.disabled=false;
+});
+$('#del').addEventListener('click',async e=>{
+  const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно видалити?';return}
+  try{await db.collection('orders').doc(edit.id).delete();toast('Заявку видалено');closeSheets()}catch{toast('Не вдалося видалити')}
+});
+/* ---------- team ---------- */
+function drawTeam(){$('#tmList').innerHTML=members.map((m,i)=>`<div class="mem"><div class="mh"><b>${esc(m.name)}</b><span class="mute">${esc(m.email||'без email')}</span><button class="del" type="button" data-rm="${i}">Прибрати</button></div><div class="seg">${ROLES.map(r=>`<button type="button" data-role="${i}|${r[0]}" aria-pressed="${(m.roles||[]).includes(r[0])}">${r[1]}</button>`).join('')}</div></div>`).join('')||'<p class="mute">Поки нікого.</p>'}
+async function syncAdmins(prev,next){const em=l=>new Set(l.map(m=>(m.email||'').trim().toLowerCase()).filter(e=>e&&e!==OWNER));const a=em(prev),b=em(next),bt=writeBatch(fs);let n=0;
+  for(const e of b){bt.set(doc(fs,'admins',e),{name:(next.find(m=>(m.email||'').trim().toLowerCase()===e)||{}).name||'',added:new Date().toISOString()});n++}
+  for(const e of a)if(!b.has(e)){bt.delete(doc(fs,'admins',e));n++}
+  if(n)await bt.commit()}
+async function saveTeam(next){if(!db||!teamLoaded)return toast('База ще завантажується');
+  const prev=members,added=next.length>prev.length,removed=next.length<prev.length;
+  if((added||removed)&&!isOwner())return toast('Додавати й прибирати людей може лише власник');
+  try{if(isOwner())await syncAdmins(prev,next);await db.doc('config/team').set({members:next});members=next;drawTeam();renderAll()}catch(e){toast(e&&e.code==='permission-denied'?'Немає прав змінювати команду':'Не вдалося зберегти')}}
+$('#teamBtn').onclick=()=>{drawTeam();$('#teamSheet').hidden=false;document.body.style.overflow='hidden'};
+$('#teamSheet').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('[data-close]'))return closeSheets();const r=e.target.closest('[data-rm]');if(r){if(!r.dataset.sure){r.dataset.sure=1;r.textContent='Точно?';return}return saveTeam(members.filter((_,i)=>i!==+r.dataset.rm))}
+  const ro=e.target.closest('[data-role]');if(ro){const[i,k]=ro.dataset.role.split('|');const next=members.map((m,j)=>j!==+i?m:{...m,roles:(m.roles||[]).includes(k)?m.roles.filter(x=>x!==k):[...(m.roles||[]),k]});saveTeam(next)}});
+$('#tmForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#tmName').value.trim(),em=$('#tmEmail').value.trim().toLowerCase();if(!n||team().includes(n))return toast(n?'Така людина вже є':'Вкажіть ім’я');$('#tmName').value='';$('#tmEmail').value='';saveTeam([...members,{name:n,email:em,roles:[]}])});
+/* ---------- wiring ---------- */
+document.addEventListener('click',e=>{const c=e.target.closest('.card');if(c){const o=orders.find(x=>x.id===c.dataset.id);if(o)openOrder(o);return}
+  const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;renderList();return}
+  const mp=e.target.closest('[data-me]');if(mp){me=mp.dataset.me;try{localStorage.setItem('sich-me',me)}catch{};renderMine();renderBanner();return}
+  const s=e.target.closest('[data-col]');if(s){location.hash='etapy';setTimeout(()=>document.getElementById('col-'+s.dataset.col)?.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'}),60)}});
+document.addEventListener('change',async e=>{const d=e.target.closest('[data-due]');if(!d||!db)return;const o=orders.find(x=>x.id===d.dataset.due);if(!o)return;
+  try{await db.collection('orders').doc(o.id).update({['due.'+d.dataset.k]:d.value,upd:new Date().toISOString()});toast(d.value?'Термін: '+fd(d.value):'Термін прибрано')}catch(err){toast(err&&err.code==='permission-denied'?'Немає прав на зміну':'Не вдалося зберегти')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
+$('#add').onclick=()=>openOrder(null);
+['#q','#fMan','#sort'].forEach(s=>$(s).addEventListener('input',renderList));
+const VIEWS=['zayavky','moi','etapy','analityka'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'zayavky';for(const x of VIEWS)document.getElementById('v-'+x).hidden=x!==v;document.querySelectorAll('.tabs a,.bnav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('#add').hidden=v!=='zayavky'&&v!=='etapy';renderBanner()}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();renderAll();
+
+let unsubs=[];
+function startData(){
+  const sync=$('#sync');sync.textContent='Завантажуємо заявки…';
+  db=fdb;
+  const timer=setTimeout(()=>{sync.textContent='База поки недоступна — перевірте інтернет'},10000);
+  unsubs.push(db.collection('orders').onSnapshot(snap=>{
+    clearTimeout(timer);$('#gate').hidden=true;
+    orders=snap.docs.map(d=>({...d.data(),id:d.id}));
+    sync.textContent=`${userEmail} · ${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;
+    renderAll();
+  },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied'){denied()}else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
+  unsubs.push(db.doc('config/team').onSnapshot(s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[]})):[];
+    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(mine&&!me){me=mine.name;try{localStorage.setItem('sich-me',me)}catch{}}
+    if(!$('#teamSheet').hidden)drawTeam();renderAll()},()=>{}));
+}
+function stopData(){unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
+function denied(){stopData();$('#gate').hidden=false;$('#gMsg').textContent=`Для ${userEmail} доступу немає. Попросіть власника додати вашу Google-пошту в «Команда».`;$('#gIn').hidden=true;$('#gOut').hidden=false}
+$('#gIn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$('#gMsg').textContent=e&&e.code==='auth/popup-blocked'?'Браузер заблокував вікно входу — дозвольте спливаючі вікна й натисніть ще раз.':'Не вдалося увійти. Спробуйте ще раз.'}};
+$('#gOut').onclick=()=>signOut(auth);
+$('#outBtn').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,u=>{
+  stopData();
+  if(!u){userEmail='';$('#gate').hidden=false;$('#gMsg').textContent='Вхід лише для команди майстерні.';$('#gIn').hidden=false;$('#gOut').hidden=true;return}
+  userEmail=(u.email||'').toLowerCase();$('#gMsg').textContent='Перевіряємо доступ…';$('#gIn').hidden=true;
+  startData();
+});
+window.__importOrders=async list=>{if(!isOwner())throw new Error('owner only');let n=0;for(let i=0;i<list.length;i+=400){const bt=writeBatch(fs);for(const o of list.slice(i,i+400)){const {id,...b}=o;bt.set(doc(fs,'orders',id),b);n++}await bt.commit()}return n};
+window.__importTeam=async t=>{if(!isOwner())throw new Error('owner only');await syncAdmins([],t.members||[]);await setDoc(doc(fs,'config','team'),t);return true};
+}
+</script>
+</body>
+</html>
