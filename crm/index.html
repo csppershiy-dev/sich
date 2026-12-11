@@ -663,7 +663,7 @@ async function saveToken(){const reg=await navigator.serviceWorker.register('sw.
   try{localStorage.setItem('sich-push',tok)}catch{}return tok}
 async function drawPush(){const b=$('#pushBar');if(!b)return;if(!db){b.hidden=true;return}
   const ok=await pushSupported();
-  if(!ok){if(isIOS()&&!standalone()){b.innerHTML='<img src="icon-192.png" alt=""><p>Сповіщення на iPhone працюють лише з іконки «Заявки» на робочому столі. Встановіть її й відкривайте CRM звідти.</p>';b.hidden=false}else b.hidden=true;return}
+  if(!ok){if(isIOS()&&!standalone()){b.innerHTML='<img src="icon-192.png" alt=""><p>Сповіщення на iPhone працюють лише з іконки «Заявки» на робочому столі. Встановіть її й відкривайте CRM звідти.</p>';b.hidden=false}else if(isMobile()){b.innerHTML='<img src="icon-192.png" alt=""><p>Цей браузер не підтримує сповіщення. На iPhone — відкрийте «Заявки» з іконки (iOS 16.4 і новіше), на Android — у Chrome.</p>';b.hidden=false}else b.hidden=true;return}
   if(Notification.permission==='granted'){b.hidden=true;try{await saveToken()}catch{}return}
   if(Notification.permission==='denied'){b.innerHTML='<img src="icon-192.png" alt=""><p>Сповіщення заблоковані в налаштуваннях телефона. Дозвольте їх для «Заявки», щоб щоранку отримувати свої задачі.</p>';b.hidden=false;return}
   b.innerHTML='<img src="icon-192.png" alt=""><p>Щоранку — сповіщення з вашими задачами. Натиснули «Так» прямо в сповіщенні — дата стоїть.</p><button class="ib" type="button" data-push>Увімкнути</button>';b.hidden=false}
@@ -682,7 +682,7 @@ function startData(){
     sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();applyPendingYes();if(!drawPush.done){drawPush.done=1;drawPush()}
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
   unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[]})):[];
-    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(mine&&!me){me=mine.name;try{localStorage.setItem('sich-me',me)}catch{}}
+    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(mine&&!me){me=mine.name;try{localStorage.setItem('sich-me',me)}catch{}}else if(!mine&&!me&&isOwner()){me='*'}
     if(!$('#teamSheet').hidden)drawTeam();renderAll()},()=>{}));
 }
 function stopData(){drawPush.done=0;unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
