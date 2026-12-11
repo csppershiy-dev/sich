@@ -461,16 +461,14 @@ html{scroll-padding-top:76px}
 <!-- ЗОЛОЧЕННЯ -->
 <section class="view band" id="v-gold"><div class="wrap">
   <a class="back" href="#coatings">← Покриття</a>
-  <div class="dhead"><div><h1>Золочення 24K</h1><p>Гальванічне золото на нікелевому підшарі після ручної поліровки до дзеркала. Варіант підбираємо залежно від того, як ви носите зброю.</p></div><div class="sw m-gold"></div></div>
+  <div class="dhead"><div><h1>Золочення 24K</h1><p>Гальванічне золото 24K шаром 2 мкм на нікелевому підшарі після ручної поліровки до дзеркала. Два пакети: дрібні деталі або рами повністю.</p></div><div class="sw m-gold"></div></div>
   <p class="lbl">Етапи роботи</p>
   <ol class="stages"><li>Розбирання</li><li>Шліфування</li><li>Полірування до дзеркала</li><li>Підготовка поверхні</li><li>Нікель і золото 24K</li><li>Збирання та перевірка</li></ol>
   <div class="cards">
-    <article class="card"><span class="chip m-goldtex"></span><h3>Золоті акценти</h3><p>Золотимо лише дрібні деталі: спуск, курок, запобіжник, гвинти.</p><div class="meta"><span>Ціна<b>від 7 000 ₴</b></span><span>Товщина шару<b>3 мкм</b></span></div></article>
-    <article class="card"><span class="chip m-goldtex"></span><h3>Колекційний</h3><p>Для зброї, яку зберігають і показують.</p><p class="gift">+ Лазерне гравіювання до 10 см² у подарунок</p><div class="meta"><span>ПМ повністю<b>38 000 ₴</b></span><span>Товщина шару<b>1 мкм</b></span></div></article>
-    <article class="card"><span class="chip m-goldtex"></span><h3>Для рідкого носіння</h3><p>Для зброї, яка час від часу виходить із сейфа.</p><p class="gift">+ Лазерне гравіювання до 10 см² у подарунок</p><div class="meta"><span>ПМ повністю<b>52 000 ₴</b></span><span>Товщина шару<b>3 мкм</b></span></div></article>
-    <article class="card main"><span class="tag">Обирають найчастіше</span><span class="chip m-goldtex"></span><h3>Для постійного носіння</h3><p>Тверде золото 24K для зброї, яка завжди з вами.</p><p class="gift">+ Лазерне гравіювання до 15 см² у подарунок</p><div class="meta"><span>ПМ повністю<b>68 000 ₴</b></span><span>Товщина шару<b>5 мкм</b></span></div></article>
+    <article class="card"><span class="chip m-goldtex"></span><h3>Дрібні деталі</h3><p>Золотимо спуск, курок, запобіжник, затворну затримку, целик, мушку й гвинти.</p><div class="meta"><span>Ціна<b>від 7 000 ₴</b></span><span>Товщина шару<b>2 мкм</b></span></div></article>
+    <article class="card main"><span class="tag">Обирають найчастіше</span><span class="chip m-goldtex"></span><h3>Золочення рам</h3><p>Верхня рама (затвор) і нижня рама повністю.</p><p class="gift">+ Лазерне гравіювання до 15 см² у подарунок</p><div class="meta"><span>Ціна<b>від 20 000 ₴</b></span><span>Товщина шару<b>2 мкм</b></span></div></article>
   </div>
-  <p class="note">Затвор окремо — від 22 500 ₴. Інші моделі розраховуємо за фото. Подарункове гравіювання — напис, дата або монограма; більший візерунок — за прайсом лазерного гравіювання.</p>
+  <p class="note">Інші моделі розраховуємо за фото. Подарункове гравіювання — напис, дата або монограма; більший візерунок — за прайсом лазерного гравіювання.</p>
   <div class="cta"><p>Надішліть фото зброї — назвемо точну ціну та термін.</p><a href="#order-gold">Оформити замовлення</a></div>
 </div></section>
 
@@ -599,7 +597,7 @@ const MODELS=[
 const PARTS=[{k:'slide',id:1,n:'Верхня рама (затвор)',s:'Затвор'},{k:'frame',id:2,n:'Нижня рама',s:'Рама'},{k:'grip',id:3,n:'Рукоятка',s:'Рукоятка'},{k:'small',id:4,n:'Дрібні деталі',s:'Дрібні деталі'}];
 const OX=[{id:'oxg',n:'Глянець',d:'Класичний глибокий блиск',c:'#15181d'},{id:'oxs',n:'Сатин',d:'М’який напівблиск',c:'#2a2e34'},{id:'oxm',n:'Мат',d:'Без відблисків',c:'#3a3d42'}];
 const GOLDC='linear-gradient(135deg,#fff3c4,#d6a640 45%,#7a5413)';
-const GV=[{id:'acc',n:'Золоті акценти',d:'Курок, спуск, запобіжник, затворна затримка, целик, мушка, гвинти',p:['small']},{id:'slide',n:'Затвор',d:'Верхня рама в золоті, решта — оксидування',p:['slide']},{id:'slsm',n:'Затвор і дрібні деталі',d:'Нижня рама лишається темною',p:['slide','small']},{id:'full',n:'Повністю',d:'Весь метал: затвор, рама й дрібні деталі',p:['slide','frame','small']}];
+const GV=[{id:'acc',n:'Дрібні деталі',d:'Курок, спуск, запобіжник, затворна затримка, целик, мушка, гвинти',p:['small']},{id:'frames',n:'Золочення рам',d:'Верхня рама (затвор) і нижня рама',p:['slide','frame']},{id:'full',n:'Рами й дрібні деталі',d:'Обидва пакети разом — увесь метал у золоті',p:['slide','frame','small']}];
 /* Cerakote: беремо весь каталог із розділу Cerakote на цій же сторінці */
 const CMAP={},POP=[],FAMS=[];
 document.querySelectorAll('#v-cerakote .fam').forEach(f=>{const h=f.querySelector('h4'),name=h?h.childNodes[0].textContent.trim():'',list=[];
@@ -784,7 +782,7 @@ function panel(){
   }else if(tab==='gold'){
     const gp=['slide','frame','small'].filter(k=>f[k]==='gold').join();
     h=`<div class="k-opts">${GV.map(v=>`<button class="k-opt" type="button" data-gv="${v.id}" aria-pressed="${gp===v.p.join()}"><i style="--c:${GOLDC}"></i><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div>
-    <p class="k-note">Гальванічне золото 24K на нікелевому підшарі. <a href="#gold">Пакети й ціни на золочення →</a></p>`;
+    <p class="k-note">Гальванічне золото 24K шаром 2 мкм на нікелевому підшарі. <a href="#gold">Ціни на золочення →</a></p>`;
   }else if(tab==='cera'){
     const k=st.cpart,cur=f[k],none=k==='grip'?'orig':'oxg',p=PARTS.find(x=>x.k===k);
     h=`<div class="k-seg">${['slide','frame','grip'].map(x=>{const v=f[x];return `<button type="button" data-cpart="${x}" aria-pressed="${k===x}"><i style="--c:${v.startsWith('c:')?cera(v)[2]:v==='gold'?GOLDC:'#15181d'}"></i>${PARTS.find(y=>y.k===x).s}</button>`;}).join('')}</div>
@@ -802,7 +800,7 @@ function panel(){
     ${st.pat==='text'?`<div class="k-txt"><input id="ktxt" maxlength="26" value="${esc(st.text)}" placeholder="Ваше слово або напис" autocomplete="off"><div class="k-seg">${Object.entries(FONTS).map(([k,v])=>`<button type="button" data-font="${k}" aria-pressed="${st.font===k}">${v[0]}</button>`).join('')}</div></div>`:''}
     <p class="k-q" style="margin-top:14px">Де</p><div class="k-seg">${[['slide','Затвор'],['both','Затвор і рама']].map(([k,n])=>`<button type="button" data-zone="${k}" aria-pressed="${st.zone===k}">${n}</button>`).join('')}</div>
     <p class="k-q" style="margin-top:14px">Колір ліній</p><div class="k-seg">${[['auto','Авто'],['light','Світлий метал'],['gold','Золото'],['dark','Темний']].map(([k,n])=>`<button type="button" data-ecol="${k}" aria-pressed="${st.ecol===k}">${n}</button>`).join('')}</div>
-    <p class="k-note">${st.pat!=='none'?`Орієнтовна площа ≈ ${ar} см² — лазерне гравіювання від ${(ar*300).toLocaleString('uk-UA')} ₴. У пакетах золочення до 10–15 см² гравіювання — у подарунок. `:''}Гравіюємо лише плоскі ділянки. <a href="#laser">Про лазерне гравіювання →</a></p>`;
+    <p class="k-note">${st.pat!=='none'?`Орієнтовна площа ≈ ${ar} см² — лазерне гравіювання від ${(ar*300).toLocaleString('uk-UA')} ₴. При золоченні рам до 15 см² гравіювання — у подарунок. `:''}Гравіюємо лише плоскі ділянки. <a href="#laser">Про лазерне гравіювання →</a></p>`;
   }
   $('kpanel').innerHTML=h;
   $('kpanel').querySelectorAll('[data-thumb]').forEach(c=>{const g=c.getContext('2d'),id=c.dataset.thumb;g.fillStyle=g.strokeStyle='#d9d6cc';g.lineJoin=g.lineCap='round';
