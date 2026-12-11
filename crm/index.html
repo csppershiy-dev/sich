@@ -342,7 +342,7 @@ textarea.in{min-height:84px;resize:vertical}
 <div class="sheet" id="sheet" hidden><div class="pane" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="ph"><h2 id="shT">Заявка</h2><button class="x" type="button" data-close aria-label="Закрити">×</button></div>
   <form id="frm" autocomplete="off">
-    <div class="row2"><label class="fl">Дата заявки<input class="in" id="f-date" type="date"></label><label class="fl">Сума, ₴<input class="in" id="f-amount" type="number" inputmode="numeric" min="0" step="50"></label></div>
+    <label class="fl">Дата заявки<input class="in" id="f-date" type="date"></label>
     <label class="fl">Клієнт<input class="in" id="f-client" placeholder="Ім’я"></label>
     <label class="fl">Контакт<input class="in" id="f-contact" placeholder="Телефон, Instagram @нік, Telegram"></label>
     <div class="links" id="f-links"></div>
@@ -354,6 +354,7 @@ textarea.in{min-height:84px;resize:vertical}
     <label class="fl">Коментар<input class="in" id="f-snote" placeholder="Напр.: клієнт у відрядженні до 20-го"></label>
     <label class="fl">Примітки<textarea class="in" id="f-notes"></textarea></label>
     <div class="rt"><h3>Маршрут</h3><p class="note">Кроки, яких немає в замовленні, вимикаються самі за послугами; можна змінити вручну. Дату можна виправити.</p><div id="f-route"></div></div>
+    <label class="fl">Сума рахунку, ₴<input class="in" id="f-amount" type="number" inputmode="numeric" min="0" step="50" placeholder="Коли виріб готовий — перед рахунком"></label>
     <div class="foot"><button class="del" id="del" type="button">Видалити</button><button class="save" type="submit">Зберегти</button></div>
   </form>
 </div></div>
@@ -380,7 +381,7 @@ let userEmail='',db=null,orders=[],members=[],me='',teamLoaded=false,filt='activ
 const isOwner=()=>userEmail===OWNER;
 const myMember=()=>members.find(m=>(m.email||'').toLowerCase()===userEmail);
 const canManage=()=>isOwner()||((myMember()||{}).roles||[]).includes('manager');
-const ROLE_STEPS={docs:['letter'],design:['design'],metal:['metal'],engr:['engr'],ox:['ox'],coat:['coat'],clean:['clean'],asm:['asm'],manager:['letterSent','shipped','received','back']};
+const ROLE_STEPS={docs:['letter'],design:['design'],metal:['metal'],engr:['engr'],ox:['ox'],coat:['coat'],clean:['clean'],asm:['asm'],manager:['letterSent','shipped','received','invoice','paid','back']};
 const nameBy=e=>(members.find(m=>(m.email||'').toLowerCase()===e)||{}).name||e||'';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -401,7 +402,9 @@ const STEPS=[
  ['coat','Покриття','Покриття (фарба / золото) завершено?','Готово','coat',5,['Фарбування','Золочення']],
  ['clean','Чистка','Чистку завершено?','Готово','clean',2],
  ['asm','Збірка','Збірку завершено?','Готово','asm',2],
- ['back','Відправили клієнту','Виріб відправили клієнту?','Відправили','manager',2]];
+ ['invoice','Рахунок виставлено','Рахунок клієнту виставили?','Виставили','manager',1],
+ ['paid','Оплата','Клієнт оплатив?','Оплатив','manager',3],
+ ['back','Відправили / видали','Виріб відправили або видали клієнту?','Відправили','manager',2]];
 const DESIGN=['design','Дизайн','Клієнт затвердив дизайн?','Затвердив','design',5,['Гравіювання']];
 const ALL=[DESIGN,...STEPS],SK=Object.fromEntries(ALL.map(s=>[s[0],s]));
 const WHYS=['Чекаємо клієнта','Черга','Немає деталей / матеріалу','Немає часу','Інше'];
@@ -479,6 +482,7 @@ function renderMine(){
     <div class="dueRow"><label>Виправити дату <input type="date" data-fix="${id}" data-k="${p.k}" value="${esc(p.date)}" max="${t0}"></label></div></div>`}).join('')+'<h3 style="margin:14px 0 0">Мої задачі</h3>':'';
   $('#mine').innerHTML=pendHtml+a.map(t=>{const o=t.o,id=esc(o.id),noToday=(o.lastNo||{})[t.k]===t0;
     return `<div class="task ${t.answered?'answered':''} ${t.overdue||t.late?'bad':t.due?'ok':'nod'}"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">${esc(t.q)}</span><span class="amt mute">№${esc(o.n)}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</div><div class="r4"><span class="${t.late?'warn':''}">чекає ${esc(dw(t.d))} (норма ${dw(t.s[5])})</span>${t.misses?`<span>«ще ні» ×${t.misses}</span>`:''}${t.why?`<span>${esc(t.why)}</span>`:''}${me==='*'?`<span>${esc(t.owner||'не призначено')}</span>`:''}${t.answered?'<b>сьогодні відмічено</b>':''}</div></button>
+    ${t.k==='invoice'?`<div class="dueRow"><label>Сума рахунку, ₴ <input type="number" inputmode="numeric" min="0" step="50" data-amt="${id}" value="${esc(o.amount||'')}" placeholder="0"></label></div>`:''}
     <div class="yn"><button class="yes" type="button" data-yes="${id}" data-k="${t.k}">Так — ${esc(t.yes.toLowerCase())}</button><button class="no" type="button" data-no="${id}" data-k="${t.k}">Ще ні</button></div>
     ${noToday?`<div class="whys">${WHYS.map(w=>`<button type="button" data-why="${id}" data-k="${t.k}" data-w="${esc(w)}" aria-pressed="${t.why===w}">${esc(w)}</button>`).join('')}</div>`:''}
     ${canManage()?`<div class="dueRow"><label>Термін <input type="date" data-due="${id}" data-k="${t.k}" value="${esc(t.due)}" min="${t0}"></label>${t.overdue?`<b class="bad">Прострочено на ${esc(dw(span(t.due,t0)))}</b>`:t.due?`<span>до ${fd(t.due)}</span>`:''}</div>`:(t.overdue?`<div class="dueRow"><b class="bad">Термін ${fd(t.due)} — прострочено</b></div>`:t.due?`<div class="dueRow"><span>Термін: до ${fd(t.due)}</span></div>`:'')}</div>`}).join('')||(pend.length?'':'<p class="empty">Задач немає.</p>');
@@ -544,6 +548,7 @@ function renderAll(){
 }
 /* ---------- quick answers ---------- */
 async function answer(id,k,yes){const o=orders.find(x=>x.id===id);if(!o||!db)return;const t=today(),u={['ans.'+k]:t,upd:new Date().toISOString()};
+  if(yes&&k==='invoice'){const inp=document.querySelector(`[data-amt="${CSS.escape(id)}"]`),a=inp?+inp.value:+o.amount;if(!(a>0)){toast('Спершу вкажіть суму рахунку');inp&&inp.focus();return}u.amount=a}
   if(yes){u['done.'+k]=t;u['doneBy.'+k]=userEmail;if(canManage()){u['conf.'+k]=true;if(k==='back')u.status='done'}}
   else if((o.lastNo||{})[k]!==t){u['misses.'+k]=((o.misses||{})[k]||0)+1;u['lastNo.'+k]=t}
   try{await updateDoc(oref(id),u);toast(yes?SK[k][1]+' — '+fd(t)+(canManage()?'':' · чекає підтвердження менеджера'):'Відмічено: ще ні')}catch(e){toast(permMsg(e))}}
@@ -600,7 +605,7 @@ $('#sheet').addEventListener('click',e=>{
   if(e.target===e.currentTarget||e.target.closest('[data-close]'))return closeSheets();
   const st=e.target.closest('[data-st]');if(st)return setStatus(st.dataset.st);
   const sv=e.target.closest('[data-sv]');if(sv){sv.setAttribute('aria-pressed',sv.getAttribute('aria-pressed')!=='true');readForm();drawRoute();return}
-  const go=e.target.closest('[data-go]');if(go){readForm();draft.done[go.dataset.go]=today();if(go.dataset.go==='back')setStatus('done');drawRoute();return}
+  const go=e.target.closest('[data-go]');if(go){readForm();if(go.dataset.go==='invoice'&&!(+draft.amount>0)){toast('Спершу вкажіть суму рахунку внизу');$('#f-amount').focus();return}draft.done[go.dataset.go]=today();if(go.dataset.go==='back')setStatus('done');drawRoute();return}
 });
 $('#sheet').addEventListener('change',e=>{if(e.target.matches('#f-route input[type=checkbox]')){readForm();drawRoute()}});
 $('#f-contact').addEventListener('input',e=>$('#f-links').innerHTML=contactLinks(e.target.value));
