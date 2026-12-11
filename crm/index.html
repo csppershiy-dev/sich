@@ -83,6 +83,13 @@ button{cursor:pointer}
 .gbtn{min-height:52px;width:100%;border:0;border-radius:12px;background:var(--gold);color:#15171a;font-weight:800;font-size:16px}
 .gbtn.alt{background:none;border:1px solid #3a3f47;color:#ecebe6;margin-top:10px}
 .who{font-size:13px;color:#9aa2ad}
+.glink{background:none;border:0;color:#e2b65a;font-weight:700;font-size:15px;min-height:44px;margin-top:6px;text-decoration:underline;text-underline-offset:3px}
+.gform{display:grid;gap:8px;margin-top:14px;text-align:left}
+.gform input{min-height:50px;border:1px solid #3a3f47;border-radius:12px;background:#1d2025;color:#ecebe6;padding:0 14px;font-size:16px}
+.gform .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gform .gbtn.alt{margin-top:0;font-size:15px}
+.gsm{font-size:13.5px!important;color:#9aa2ad!important;margin:8px 0 0!important;text-align:left}
+#gate .gbox>div[hidden],#gate form[hidden]{display:none}
 .inst{display:flex;align-items:center;gap:10px;background:#22262c;color:#ecebe6;border:1px solid #3a3f47;border-radius:14px;padding:12px 12px 12px 14px;margin-top:18px;text-align:left;font-size:15px}
 .inst[hidden]{display:none}
 .inst img{width:44px;height:44px;border-radius:10px;flex:none}
@@ -95,8 +102,25 @@ button{cursor:pointer}
 <div class="gate" id="gate"><div class="gbox">
   <h2>Заявки майстерні</h2>
   <p id="gMsg">Вхід лише для команди майстерні.</p>
-  <button class="gbtn" id="gIn" type="button">Увійти через Google</button>
-  <button class="gbtn alt" id="gCopy" type="button" hidden>Скопіювати посилання</button>
+  <div id="gEsc" hidden>
+    <button class="gbtn" id="gOpen" type="button">Відкрити в браузері</button>
+    <button class="gbtn alt" id="gCopy" type="button">Скопіювати посилання</button>
+  </div>
+  <div id="gMain">
+    <button class="gbtn" id="gIn" type="button">Увійти через Google</button>
+    <button class="glink" id="gPwT" type="button">Увійти з паролем</button>
+  </div>
+  <form class="gform" id="gPw" hidden autocomplete="on">
+    <input id="gEm" type="email" placeholder="Ваша пошта" autocomplete="username" aria-label="Пошта">
+    <input id="gPass" type="password" placeholder="Пароль (від 6 символів)" autocomplete="current-password" aria-label="Пароль">
+    <button class="gbtn" type="submit">Увійти</button>
+    <div class="row2"><button class="gbtn alt" id="gNew" type="button">Створити пароль</button><button class="gbtn alt" id="gForgot" type="button">Забули пароль?</button></div>
+    <p class="gsm">Перший раз? Введіть пошту, яку вам додали в команду, придумайте пароль і натисніть «Створити пароль». Прийде лист — відкрийте посилання з нього.</p>
+  </form>
+  <div id="gVer" hidden>
+    <button class="gbtn" id="gVerOk" type="button">Я підтвердив пошту</button>
+    <button class="gbtn alt" id="gVerRe" type="button">Надіслати лист ще раз</button>
+  </div>
   <div class="inst" id="gInst" hidden></div>
   <button class="gbtn alt" id="gOut" type="button" hidden>Вийти з цього акаунта</button>
 </div></div>
@@ -319,12 +343,12 @@ textarea.in{min-height:84px;resize:vertical}
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {initializeFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,deleteField} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 const FB_CONFIG={apiKey:"AIzaSyDCyGdQPvHcw0GCtbgtE-0LRKi1k-QkstM",authDomain:"maysternia-sich.firebaseapp.com",projectId:"maysternia-sich",storageBucket:"maysternia-sich.firebasestorage.app",messagingSenderId:"368534384114",appId:"1:368534384114:web:1a0d5285bebc70de13cf6b"};
 const OWNER='csp.pershiy@gmail.com';
-const fbApp=initializeApp(FB_CONFIG),auth=getAuth(fbApp),fs=initializeFirestore(fbApp,{ignoreUndefinedProperties:true});
+const fbApp=initializeApp(FB_CONFIG),auth=getAuth(fbApp);auth.languageCode='uk';const fs=initializeFirestore(fbApp,{ignoreUndefinedProperties:true});
 const oref=id=>doc(fs,'orders',id);
 let userEmail='',db=null,orders=[],members=[],me='',teamLoaded=false,filt='active',edit=null,draft=null,unsubs=[];
 const isOwner=()=>userEmail===OWNER;
@@ -616,7 +640,7 @@ function startData(){
     if(!$('#teamSheet').hidden)drawTeam();renderAll()},()=>{}));
 }
 function stopData(){unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
-function denied(){stopData();$('#gate').hidden=false;$('#gMsg').textContent=`Для ${userEmail} доступу немає. Попросіть власника додати вашу Google-пошту в «Команда».`;$('#gIn').hidden=true;$('#gOut').hidden=false}
+function denied(){stopData();gateView('denied',`Для ${userEmail} доступу немає. Попросіть власника додати цю пошту в «Команда».`)}
 /* ---------- install prompt ---------- */
 let instEvt=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -639,20 +663,43 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const inApp=()=>{const ua=navigator.userAgent||'';return !!window.TelegramWebviewProxy||/Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|; wv\)/i.test(ua)};
-const IN_APP_MSG='Вхід через Google не працює у вбудованому браузері Telegram чи Instagram. Відкрийте сторінку в Safari або Chrome: натисніть ⋯ → «Відкрити в браузері» або скопіюйте посилання.';
-function gateIdle(){drawInst();$('#gIn').hidden=false;$('#gOut').hidden=true;$('#gCopy').hidden=!inApp();$('#gMsg').textContent=inApp()?IN_APP_MSG:'Вхід лише для команди майстерні.'}
-$('#gCopy').onclick=async()=>{const url=location.origin+'/crm/';try{await navigator.clipboard.writeText(url);$('#gMsg').textContent='Посилання скопійовано. Відкрийте Safari або Chrome і вставте його в адресний рядок.'}catch{$('#gMsg').textContent='Скопіюйте адресу вручну: '+url}};
+const isAndroid=()=>/Android/i.test(navigator.userAgent);
+const CRM_URL=location.origin+'/crm/';
+const escUrl=()=>isAndroid()?`intent://${location.host}/crm/#Intent;scheme=https;package=com.android.chrome;end`:`x-safari-https://${location.host}/crm/`;
+const show=(id,on)=>{$(id).hidden=!on};
+function gateView(mode,msg){
+  // mode: idle | inapp | verify | denied | checking
+  $('#gate').hidden=false;drawInst();
+  show('#gEsc',mode==='inapp');show('#gMain',mode==='idle');show('#gPw',mode==='inapp'||(mode==='idle'&&$('#gPw').dataset.open==='1'));
+  show('#gVer',mode==='verify');show('#gOut',mode==='verify'||mode==='denied');
+  $('#gOpen').textContent=isAndroid()?'Відкрити в Chrome':'Відкрити в Safari';
+  $('#gMsg').textContent=msg||(mode==='inapp'?'Ви відкрили посилання всередині Telegram чи Instagram. Натисніть «Відкрити» — сторінка відкриється у звичайному браузері, там можна й встановити іконку. Або увійдіть тут із паролем.':'Вхід лише для команди майстерні.');
+}
+function gateIdle(){gateView(inApp()?'inapp':'idle')}
+$('#gOpen').onclick=()=>{location.href=escUrl()};
+$('#gCopy').onclick=async()=>{try{await navigator.clipboard.writeText(CRM_URL);$('#gMsg').textContent='Посилання скопійовано. Відкрийте Safari або Chrome і вставте його в адресний рядок.'}catch{$('#gMsg').textContent='Скопіюйте адресу вручну: '+CRM_URL}};
+$('#gPwT').onclick=()=>{$('#gPw').dataset.open='1';gateView('idle');$('#gEm').focus()};
 $('#gIn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){const c=(e&&e.code)||'';
-  $('#gMsg').textContent=c==='auth/popup-blocked'?'Браузер заблокував вікно входу. Дозвольте спливаючі вікна для цього сайту й натисніть ще раз.':
-    (c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')?'Вікно входу закрили. Натисніть ще раз і виберіть свою Google-пошту.':
-    'Не вдалося увійти. '+IN_APP_MSG.replace('Вхід через Google не працює','Можливо, вхід не працює')+(c?' ('+c+')':'');
-  $('#gCopy').hidden=false}};
+  $('#gPw').dataset.open='1';gateView('idle',c==='auth/popup-blocked'?'Браузер заблокував вікно входу Google. Дозвольте спливаючі вікна або увійдіть із паролем нижче.':
+    (c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')?'Вікно входу закрили. Натисніть ще раз або увійдіть із паролем нижче.':
+    'Вхід через Google тут не спрацював — увійдіть із паролем нижче.'+(c?' ('+c+')':''))}};
+const pwErr=c=>({'auth/invalid-credential':'Невірна пошта або пароль.','auth/wrong-password':'Невірна пошта або пароль.','auth/user-not-found':'Такої пошти ще немає — натисніть «Створити пароль».','auth/email-already-in-use':'Для цієї пошти вхід уже є. Натисніть «Увійти» або «Забули пароль?». Якщо це Gmail — можна й через Google.','auth/weak-password':'Пароль має бути щонайменше 6 символів.','auth/invalid-email':'Перевірте пошту — схоже, в ній помилка.','auth/too-many-requests':'Забагато спроб. Спробуйте за кілька хвилин.','auth/missing-password':'Введіть пароль.'})[c]||'Не вдалося. Спробуйте ще раз.'+(c?' ('+c+')':'');
+const creds=()=>[$('#gEm').value.trim().toLowerCase(),$('#gPass').value];
+$('#gPw').addEventListener('submit',async e=>{e.preventDefault();const [em,pw]=creds();try{await signInWithEmailAndPassword(auth,em,pw)}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}});
+$('#gNew').onclick=async()=>{const [em,pw]=creds();try{const c=await createUserWithEmailAndPassword(auth,em,pw);await sendEmailVerification(c.user)}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}};
+$('#gForgot').onclick=async()=>{const [em]=creds();if(!em){$('#gMsg').textContent='Введіть пошту, і ми надішлемо лист для зміни пароля.';return}try{await sendPasswordResetEmail(auth,em);$('#gMsg').textContent='Надіслали лист для зміни пароля на '+em+'.'}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}};
+$('#gVerOk').onclick=async()=>{const u=auth.currentUser;if(!u)return;try{await u.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);userEmail=(auth.currentUser.email||'').toLowerCase();gateView('checking','Перевіряємо доступ…');startData()}else $('#gMsg').textContent='Пошту ще не підтверджено. Відкрийте посилання з листа (перевірте «Спам»), потім натисніть ще раз.'}catch{$('#gMsg').textContent='Не вдалося перевірити. Спробуйте ще раз.'}};
+$('#gVerRe').onclick=async()=>{try{await sendEmailVerification(auth.currentUser);$('#gMsg').textContent='Лист надіслано ще раз на '+auth.currentUser.email+'.'}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}};
 $('#gOut').onclick=()=>signOut(auth);
 $('#outBtn').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,u=>{stopData();
-  if(!u){userEmail='';$('#gate').hidden=false;gateIdle();return}
-  userEmail=(u.email||'').toLowerCase();$('#gMsg').textContent='Перевіряємо доступ…';$('#gIn').hidden=true;startData();
+  if(!u){userEmail='';gateIdle();return}
+  userEmail=(u.email||'').toLowerCase();
+  if(u.providerData.some(p=>p.providerId==='password')&&!u.emailVerified){gateView('verify',`Підтвердіть пошту: ми надіслали лист на ${u.email}. Відкрийте посилання з листа (може бути в «Спамі»), потім поверніться сюди й натисніть «Я підтвердив пошту».`);return}
+  gateView('checking','Перевіряємо доступ…');startData();
 });
+// Opened inside Telegram / Instagram: try once to jump to the real browser.
+if(inApp()){try{if(!sessionStorage.getItem('sich-esc')){sessionStorage.setItem('sich-esc','1');setTimeout(()=>{location.href=escUrl()},400)}}catch{}}
 /* ---------- one-time migration of the imported table (owner only, idempotent) ---------- */
 function migrate(o){
   const s=o.st||{},tg=tags(o),done={},skip={};let status='active';
