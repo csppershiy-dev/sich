@@ -756,6 +756,18 @@ addEventListener('appinstalled',()=>{instEvt=null;drawInst()});
 document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&instEvt){instEvt.prompt();try{await instEvt.userChoice}catch{}instEvt=null;drawInst()}
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- auto-update: a newer version on the site reloads the app ---------- */
+const BUILD='20261211-3';
+let updBusy=false;
+async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
+  try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
+    const h=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text(),m=/const BUILD='([^']+)'/.exec(h);
+    if(m&&m[1]!==BUILD){const busy=!$('#sheet').hidden||!$('#teamSheet').hidden;
+      if(!busy){location.reload();return}
+      let b=$('#updBar');if(!b){b=document.createElement('button');b.id='updBar';b.type='button';b.textContent='Є нова версія — оновити';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:95;min-height:48px;padding:0 18px;border:0;border-radius:99px;background:var(--gold);color:#15171a;font-weight:800;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.35)';b.onclick=()=>location.reload();document.body.appendChild(b)}}}
+  catch{}finally{updBusy=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+addEventListener('focus',checkUpdate);setInterval(checkUpdate,5*60e3);
 setTimeout(drawOnboard,0);
 const inApp=()=>{const ua=navigator.userAgent||'';return !!window.TelegramWebviewProxy||/Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|; wv\)/i.test(ua)};
 const isAndroid=()=>/Android/i.test(navigator.userAgent);
