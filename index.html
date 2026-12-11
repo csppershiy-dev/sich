@@ -465,8 +465,8 @@ html{scroll-padding-top:76px}
   <p class="lbl">Етапи роботи</p>
   <ol class="stages"><li>Розбирання</li><li>Шліфування</li><li>Полірування до дзеркала</li><li>Підготовка поверхні</li><li>Нікель і золото 24K</li><li>Збирання та перевірка</li></ol>
   <div class="cards">
-    <article class="card"><span class="chip m-goldtex"></span><h3>Дрібні деталі</h3><p>Золотимо спуск, курок, запобіжник, затворну затримку, целик, мушку й гвинти.</p><div class="meta"><span>Ціна<b>від 7 000 ₴</b></span><span>Товщина шару<b>2 мкм</b></span></div></article>
-    <article class="card main"><span class="tag">Обирають найчастіше</span><span class="chip m-goldtex"></span><h3>Золочення рам</h3><p>Верхня рама (затвор) і нижня рама повністю.</p><p class="gift">+ Лазерне гравіювання до 15 см² у подарунок</p><div class="meta"><span>Ціна<b>від 20 000 ₴</b></span><span>Товщина шару<b>2 мкм</b></span></div></article>
+    <article class="card"><span class="chip m-goldtex"></span><h3>Дрібні деталі</h3><p>Спуск, курок, запобіжник, затворна затримка, целик, мушка, гвинти. Ціна залежить від кількості деталей.</p><div class="meta"><span>Ціна<b>від 7 000 ₴</b></span><span>Товщина шару<b>2 мкм</b></span></div></article>
+    <article class="card main"><span class="tag">Обирають найчастіше</span><span class="chip m-goldtex"></span><h3>Золочення рам</h3><p>Затворна рама, нижня рама або обидві. Ціна залежить від розміру рами — рама Glock 19 набагато більша за раму Форт-9.</p><p class="gift">+ Лазерне гравіювання до 15 см² у подарунок</p><div class="meta"><span>Ціна<b>від 20 000 ₴</b></span><span>Товщина шару<b>2 мкм</b></span></div></article>
   </div>
   <p class="note">Інші моделі розраховуємо за фото. Подарункове гравіювання — напис, дата або монограма; більший візерунок — за прайсом лазерного гравіювання.</p>
   <div class="cta"><p>Надішліть фото зброї — назвемо точну ціну та термін.</p><a href="#order-gold">Оформити замовлення</a></div>
@@ -597,7 +597,7 @@ const MODELS=[
 const PARTS=[{k:'slide',id:1,n:'Верхня рама (затвор)',s:'Затвор'},{k:'frame',id:2,n:'Нижня рама',s:'Рама'},{k:'grip',id:3,n:'Рукоятка',s:'Рукоятка'},{k:'small',id:4,n:'Дрібні деталі',s:'Дрібні деталі'}];
 const OX=[{id:'oxg',n:'Глянець',d:'Класичний глибокий блиск',c:'#15181d'},{id:'oxs',n:'Сатин',d:'М’який напівблиск',c:'#2a2e34'},{id:'oxm',n:'Мат',d:'Без відблисків',c:'#3a3d42'}];
 const GOLDC='linear-gradient(135deg,#fff3c4,#d6a640 45%,#7a5413)';
-const GV=[{id:'acc',n:'Дрібні деталі',d:'Курок, спуск, запобіжник, затворна затримка, целик, мушка, гвинти',p:['small']},{id:'frames',n:'Золочення рам',d:'Верхня рама (затвор) і нижня рама',p:['slide','frame']},{id:'full',n:'Рами й дрібні деталі',d:'Обидва пакети разом — увесь метал у золоті',p:['slide','frame','small']}];
+const GV=[{id:'acc',n:'Дрібні деталі',d:'Курок, спуск, запобіжник, затворна затримка, целик, мушка, гвинти',p:['small']},{id:'frames',n:'Золочення рам',d:'Затворна й нижня рама; ціна залежить від розміру рами',p:['slide','frame']},{id:'full',n:'Рами й дрібні деталі',d:'Обидва пакети разом — увесь метал у золоті',p:['slide','frame','small']}];
 /* Cerakote: беремо весь каталог із розділу Cerakote на цій же сторінці */
 const CMAP={},POP=[],FAMS=[];
 document.querySelectorAll('#v-cerakote .fam').forEach(f=>{const h=f.querySelector('h4'),name=h?h.childNodes[0].textContent.trim():'',list=[];
