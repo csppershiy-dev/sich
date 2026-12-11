@@ -72,6 +72,7 @@ button{cursor:pointer}
 .plashka.soft{background:var(--gold);color:#15171a}.plashka.soft a{color:#15171a}
 </style>
 <div class="plashka" id="plashka" hidden></div>
+<div class="inst instTop" id="tInst" hidden></div>
 <style>
 .gate{position:fixed;inset:0;z-index:80;background:var(--steel);color:#ecebe6;display:grid;place-items:center;padding:24px}
 .gate[hidden]{display:none}
@@ -81,12 +82,21 @@ button{cursor:pointer}
 .gbtn{min-height:52px;width:100%;border:0;border-radius:12px;background:var(--gold);color:#15171a;font-weight:800;font-size:16px}
 .gbtn.alt{background:none;border:1px solid #3a3f47;color:#ecebe6;margin-top:10px}
 .who{font-size:13px;color:#9aa2ad}
+.inst{display:flex;align-items:center;gap:10px;background:#22262c;color:#ecebe6;border:1px solid #3a3f47;border-radius:14px;padding:12px 12px 12px 14px;margin-top:18px;text-align:left;font-size:15px}
+.inst[hidden]{display:none}
+.inst img{width:44px;height:44px;border-radius:10px;flex:none}
+.inst p{margin:0;flex:1;color:#ecebe6}
+.inst svg{width:18px;height:18px;vertical-align:-3px}
+.inst .ib{min-height:44px;border:0;border-radius:10px;background:var(--gold);color:#15171a;font-weight:800;padding:0 14px;flex:none}
+.inst .ix{width:36px;height:36px;border:0;background:none;color:#9aa2ad;font-size:22px;flex:none}
+.instTop{margin:10px auto 0;max-width:1240px;width:calc(100% - 32px)}
 </style>
 <div class="gate" id="gate"><div class="gbox">
   <h2>Заявки майстерні</h2>
   <p id="gMsg">Вхід лише для команди майстерні.</p>
   <button class="gbtn" id="gIn" type="button">Увійти через Google</button>
   <button class="gbtn alt" id="gCopy" type="button" hidden>Скопіювати посилання</button>
+  <div class="inst" id="gInst" hidden></div>
   <button class="gbtn alt" id="gOut" type="button" hidden>Вийти з цього акаунта</button>
 </div></div>
 
@@ -596,7 +606,7 @@ addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();renderAll();
 function startData(){
   const sync=$('#sync');sync.textContent='Завантажуємо заявки…';db=fs;
   const timer=setTimeout(()=>{sync.textContent='База поки недоступна — перевірте інтернет'},10000);
-  unsubs.push(onSnapshot(collection(fs,'orders'),q=>{clearTimeout(timer);$('#gate').hidden=true;
+  unsubs.push(onSnapshot(collection(fs,'orders'),q=>{clearTimeout(timer);$('#gate').hidden=true;drawInst();
     orders=q.docs.map(d=>({...d.data(),id:d.id}));
     sync.textContent=`${userEmail} · ${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
@@ -606,9 +616,30 @@ function startData(){
 }
 function stopData(){unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
 function denied(){stopData();$('#gate').hidden=false;$('#gMsg').textContent=`Для ${userEmail} доступу немає. Попросіть власника додати вашу Google-пошту в «Команда».`;$('#gIn').hidden=true;$('#gOut').hidden=false}
+/* ---------- install prompt ---------- */
+let instEvt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&'ontouchend' in document);
+const isMobile=()=>isIOS()||/Android/i.test(navigator.userAgent);
+const instOff=()=>{try{return localStorage.getItem('sich-inst-x')==='1'}catch{return false}};
+const SHARE_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Поділитися"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>';
+function instHtml(top){
+  if(standalone()||inApp())return '';
+  const x=top?'<button class="ix" type="button" data-instx aria-label="Закрити">×</button>':'';
+  if(instEvt)return `<img src="icon-192.png" alt=""><p>Встановіть «Заявки» як застосунок — іконка з’явиться на телефоні.</p><button class="ib" type="button" data-inst>Встановити</button>${x}`;
+  if(isIOS())return `<img src="icon-192.png" alt=""><p>Додайте іконку на телефон: натисніть «Поділитися» ${SHARE_ICO} внизу екрана, потім «На початковий екран».</p>${x}`;
+  if(isMobile())return `<img src="icon-192.png" alt=""><p>Додайте іконку на телефон: меню браузера ⋮ → «Додати на головний екран».</p>${x}`;
+  return '';
+}
+function drawInst(){const g=instHtml(false),t=instOff()?'':instHtml(true);$('#gInst').innerHTML=g;$('#gInst').hidden=!g;$('#tInst').innerHTML=t;$('#tInst').hidden=!t||!db}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;drawInst()});
+addEventListener('appinstalled',()=>{instEvt=null;drawInst()});
+document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&instEvt){instEvt.prompt();try{await instEvt.userChoice}catch{}instEvt=null;drawInst()}
+  if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const inApp=()=>{const ua=navigator.userAgent||'';return !!window.TelegramWebviewProxy||/Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|; wv\)/i.test(ua)};
 const IN_APP_MSG='Вхід через Google не працює у вбудованому браузері Telegram чи Instagram. Відкрийте сторінку в Safari або Chrome: натисніть ⋯ → «Відкрити в браузері» або скопіюйте посилання.';
-function gateIdle(){$('#gIn').hidden=false;$('#gOut').hidden=true;$('#gCopy').hidden=!inApp();$('#gMsg').textContent=inApp()?IN_APP_MSG:'Вхід лише для команди майстерні.'}
+function gateIdle(){drawInst();$('#gIn').hidden=false;$('#gOut').hidden=true;$('#gCopy').hidden=!inApp();$('#gMsg').textContent=inApp()?IN_APP_MSG:'Вхід лише для команди майстерні.'}
 $('#gCopy').onclick=async()=>{const url=location.origin+'/crm/';try{await navigator.clipboard.writeText(url);$('#gMsg').textContent='Посилання скопійовано. Відкрийте Safari або Chrome і вставте його в адресний рядок.'}catch{$('#gMsg').textContent='Скопіюйте адресу вручну: '+url}};
 $('#gIn').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){const c=(e&&e.code)||'';
   $('#gMsg').textContent=c==='auth/popup-blocked'?'Браузер заблокував вікно входу. Дозвольте спливаючі вікна для цього сайту й натисніть ще раз.':
