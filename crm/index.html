@@ -233,6 +233,7 @@ button{cursor:pointer}
   <div class="wrap mine">
     <h2 id="mHead">Мої задачі</h2>
     <p class="sub">Щоранку пройдіть список: «Так» — етап закрито, дата стоїть, заявка йде далі. «Ще ні» — заявка лишається у вас, день рахується.</p>
+    <div class="inst" id="pushBar" hidden style="margin:0 0 12px"></div>
     <div class="chips" id="mePick" role="group" aria-label="Хто я"></div>
     <div class="tasks" id="mine"></div>
   </div>
@@ -367,6 +368,7 @@ textarea.in{min-height:84px;resize:vertical}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getMessaging,getToken,isSupported} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 import {initializeFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,deleteField} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 const FB_CONFIG={apiKey:"AIzaSyDCyGdQPvHcw0GCtbgtE-0LRKi1k-QkstM",authDomain:"maysternia-sich.firebaseapp.com",projectId:"maysternia-sich",storageBucket:"maysternia-sich.firebasestorage.app",messagingSenderId:"368534384114",appId:"1:368534384114:web:1a0d5285bebc70de13cf6b"};
@@ -650,19 +652,39 @@ $('#add').onclick=()=>openOrder(null);
 const VIEWS=['zayavky','moi','etapy','analityka'];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'zayavky';for(const x of VIEWS)document.getElementById('v-'+x).hidden=x!==v;document.querySelectorAll('.tabs a,.bnav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('#add').hidden=!canManage()||(v!=='zayavky'&&v!=='etapy');$('#teamBtn').hidden=!isOwner();renderBanner()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();renderAll();
+/* ---------- push notifications ---------- */
+const VAPID='BHIdvqAAmVgJo6CYuh6Q6lzbMTcX8MlalAKWy8X9XZiFnOGckWDbF-z-hjFrkUUrHH4OZ3NIPPA-S_gf9Kfvhs8';
+let pushOk=null;
+async function pushSupported(){if(pushOk!==null)return pushOk;try{pushOk=('Notification' in window)&&('serviceWorker' in navigator)&&await isSupported()}catch{pushOk=false}return pushOk}
+async function saveToken(){const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  const tok=await getToken(getMessaging(fbApp),{vapidKey:VAPID,serviceWorkerRegistration:reg});if(!tok)throw new Error('no token');
+  await setDoc(doc(fs,'tokens',tok),{email:userEmail,name:(myMember()||{}).name||'',ua:navigator.userAgent.slice(0,180),updated:new Date().toISOString()});
+  try{localStorage.setItem('sich-push',tok)}catch{}return tok}
+async function drawPush(){const b=$('#pushBar');if(!b)return;if(!db){b.hidden=true;return}
+  const ok=await pushSupported();
+  if(!ok){if(isIOS()&&!standalone()){b.innerHTML='<img src="icon-192.png" alt=""><p>Сповіщення на iPhone працюють лише з іконки «Заявки» на робочому столі. Встановіть її й відкривайте CRM звідти.</p>';b.hidden=false}else b.hidden=true;return}
+  if(Notification.permission==='granted'){b.hidden=true;try{await saveToken()}catch{}return}
+  if(Notification.permission==='denied'){b.innerHTML='<img src="icon-192.png" alt=""><p>Сповіщення заблоковані в налаштуваннях телефона. Дозвольте їх для «Заявки», щоб щоранку отримувати свої задачі.</p>';b.hidden=false;return}
+  b.innerHTML='<img src="icon-192.png" alt=""><p>Щоранку — сповіщення з вашими задачами. Натиснули «Так» прямо в сповіщенні — дата стоїть.</p><button class="ib" type="button" data-push>Увімкнути</button>';b.hidden=false}
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-push]'))return;
+  try{const p=await Notification.requestPermission();if(p==='granted'){await saveToken();toast('Сповіщення увімкнено')}else toast('Сповіщення не дозволено')}catch(err){toast('Не вдалося увімкнути сповіщення')}drawPush()});
+// "Так" pressed in a notification: ?yes=<orderId>|<step>
+let pendingYes=null;try{const q=new URLSearchParams(location.search).get('yes');if(q){pendingYes=q;history.replaceState(null,'',location.pathname+location.hash)}}catch{}
+function applyPendingYes(){if(!pendingYes||!orders.length)return;const [id,k]=pendingYes.split('|');pendingYes=null;const o=orders.find(x=>x.id===id);
+  if(o&&tasks(o).some(t=>t.k===k&&!doneOf(o,k)))answer(id,k,true);else toast('Цю задачу вже відмічено')}
 /* ---------- auth + data ---------- */
 function startData(){
   const sync=$('#sync');sync.textContent='Завантажуємо заявки…';db=fs;
   const timer=setTimeout(()=>{sync.textContent='База поки недоступна — перевірте інтернет'},10000);
   unsubs.push(onSnapshot(collection(fs,'orders'),q=>{clearTimeout(timer);$('#gate').hidden=true;drawInst();
     orders=q.docs.map(d=>({...d.data(),id:d.id}));
-    sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();
+    sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();applyPendingYes();if(!drawPush.done){drawPush.done=1;drawPush()}
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
   unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[]})):[];
     const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(mine&&!me){me=mine.name;try{localStorage.setItem('sich-me',me)}catch{}}
     if(!$('#teamSheet').hidden)drawTeam();renderAll()},()=>{}));
 }
-function stopData(){unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
+function stopData(){drawPush.done=0;unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
 function denied(){stopData();gateView('denied',`Для ${userEmail} доступу немає. Попросіть власника додати цю пошту в «Команда».`)}
 /* ---------- install prompt ---------- */
 let instEvt=null;
@@ -747,7 +769,7 @@ $('#outBtn').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,u=>{stopData();
   if(!u){userEmail='';gateIdle();return}
   userEmail=(u.email||'').toLowerCase();
-  if(u.providerData.some(p=>p.providerId==='password')&&!u.emailVerified){gateView('verify',`Підтвердіть пошту: ми надіслали лист на ${u.email}. Відкрийте посилання з листа (може бути в «Спамі»), потім поверніться сюди й натисніть «Я підтвердив пошту».`);return}
+  if((u.providerData||[]).some(p=>p.providerId==='password')&&!u.emailVerified){gateView('verify',`Підтвердіть пошту: ми надіслали лист на ${u.email}. Відкрийте посилання з листа (може бути в «Спамі»), потім поверніться сюди й натисніть «Я підтвердив пошту».`);return}
   gateView('checking','Перевіряємо доступ…');startData();
 });
 // Opened inside Telegram / Instagram: try once to jump to the real browser.
