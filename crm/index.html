@@ -99,6 +99,27 @@ button{cursor:pointer}
 .inst .ix{width:36px;height:36px;border:0;background:none;color:#9aa2ad;font-size:22px;flex:none}
 .instTop{margin:10px auto 0;max-width:1240px;width:calc(100% - 32px)}
 </style>
+<style>
+.ionb{position:fixed;inset:0;z-index:90;background:var(--steel);color:#ecebe6;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.ionb[hidden]{display:none}
+.ionb .ib0{max-width:400px;width:100%}
+.ionb .ic{width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.ionb h2{font-size:26px;line-height:1.15;margin:0 0 6px;text-align:center;letter-spacing:-.02em}
+.ionb .lead{color:#aab0b8;text-align:center;margin:0 0 18px}
+.ionb ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ionb li{display:flex;align-items:center;gap:12px;background:#22262c;border:1px solid #3a3f47;border-radius:14px;padding:12px 14px;font-size:16px}
+.ionb li b.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#15171a;display:grid;place-items:center;font-weight:800}
+.ionb li i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#ecebe6;color:#1a6ef5;vertical-align:middle;margin:0 2px}
+.ionb li i svg{width:20px;height:20px}
+.ionb .go1{min-height:54px;width:100%;border:0;border-radius:12px;background:var(--gold);color:#15171a;font-weight:800;font-size:17px;margin-top:14px}
+.ionb .skip{min-height:48px;width:100%;border:0;background:none;color:#9aa2ad;font-size:15px;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
+.ionb .arrow{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);color:var(--gold);animation:bob 1.1s ease-in-out infinite}
+.ionb .arrow svg{width:40px;height:40px}
+.ionb .arrow.top{bottom:auto;top:calc(6px + env(safe-area-inset-top,0px));left:auto;right:18px;transform:none;animation:bobu 1.1s ease-in-out infinite}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 8px}}
+@keyframes bobu{0%,100%{translate:0 0}50%{translate:0 -8px}}
+</style>
+<div class="ionb" id="ionb" hidden><div class="ib0" id="ionbBody"></div></div>
 <div class="gate" id="gate"><div class="gbox">
   <h2>Заявки майстерні</h2>
   <p id="gMsg">Вхід лише для команди майстерні.</p>
@@ -656,12 +677,29 @@ function instHtml(top){
   if(isMobile())return `<img src="icon-192.png" alt=""><p>Додайте іконку на телефон: меню браузера ⋮ → «Додати на головний екран».</p>${x}`;
   return '';
 }
-function drawInst(){const g=instHtml(false),t=instOff()?'':instHtml(true);$('#gInst').innerHTML=g;$('#gInst').hidden=!g;$('#tInst').innerHTML=t;$('#tInst').hidden=!t||!db}
+/* ---------- first screen on phones: install the icon ---------- */
+const isCriOS=()=>/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+const ICO={share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>',plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>'};
+const instSkipped=()=>{try{return sessionStorage.getItem('sich-inst-skip')==='1'}catch{return false}};
+function drawOnboard(){
+  const el=$('#ionb');
+  if(!isMobile()||standalone()||inApp()||instSkipped()){el.hidden=true;return}
+  const st=(n,t)=>`<li><b class="n">${n}</b><span>${t}</span></li>`;let body='',arrow='';
+  if(instEvt){body=`<p class="lead">Одна кнопка — і на телефоні з’явиться іконка «Заявки». Відкривайте заявки з неї, як звичайний застосунок.</p><button class="go1" type="button" data-inst>Встановити застосунок</button>`}
+  else if(isIOS()&&!isCriOS()){body=`<p class="lead">Щоб заявки відкривались з іконки, як застосунок:</p><ol>${st(1,`Натисніть <i>${ICO.share}</i> «Поділитися» внизу екрана`)}${st(2,`Прокрутіть і виберіть <i>${ICO.plus}</i> «На початковий екран»`)}${st(3,'Натисніть «Додати», потім відкрийте іконку «Заявки» й увійдіть у ній')}</ol>`;arrow='<div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></div>'}
+  else if(isIOS()){body=`<p class="lead">Щоб заявки відкривались з іконки, як застосунок:</p><ol>${st(1,`Натисніть <i>${ICO.share}</i> «Поділитися» вгорі праворуч`)}${st(2,`Виберіть <i>${ICO.plus}</i> «На початковий екран»`)}${st(3,'Натисніть «Додати», потім відкрийте іконку «Заявки» й увійдіть у ній')}</ol>`;arrow='<div class="arrow top" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>'}
+  else{body=`<p class="lead">Щоб заявки відкривались з іконки, як застосунок:</p><ol>${st(1,`Натисніть <i>${ICO.dots}</i> меню вгорі праворуч`)}${st(2,'Виберіть «Встановити застосунок» або «Додати на головний екран»')}${st(3,'Відкрийте іконку «Заявки» й увійдіть у ній')}</ol>`;arrow='<div class="arrow top" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg></div>'}
+  $('#ionbBody').innerHTML=`<img class="ic" src="icon-192.png" alt=""><h2>Встановіть «Заявки» на телефон</h2>${body}<button class="skip" type="button" data-iskip>Пропустити — відкрити в браузері</button>${arrow}`;
+  el.hidden=false;
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-iskip]')){try{sessionStorage.setItem('sich-inst-skip','1')}catch{}drawOnboard()}});
+function drawInst(){drawOnboard();const g=instHtml(false),t=instOff()?'':instHtml(true);$('#gInst').innerHTML=g;$('#gInst').hidden=!g;$('#tInst').innerHTML=t;$('#tInst').hidden=!t||!db}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;drawInst()});
 addEventListener('appinstalled',()=>{instEvt=null;drawInst()});
 document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&instEvt){instEvt.prompt();try{await instEvt.userChoice}catch{}instEvt=null;drawInst()}
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+setTimeout(drawOnboard,0);
 const inApp=()=>{const ua=navigator.userAgent||'';return !!window.TelegramWebviewProxy||/Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|; wv\)/i.test(ua)};
 const isAndroid=()=>/Android/i.test(navigator.userAgent);
 const CRM_URL=location.origin+'/crm/';
@@ -675,7 +713,7 @@ function gateView(mode,msg){
   $('#gOpen').textContent=isAndroid()?'Відкрити в Chrome':'Відкрити в Safari';
   $('#gMsg').textContent=msg||(mode==='inapp'?'Ви відкрили посилання всередині Telegram чи Instagram. Натисніть «Відкрити» — сторінка відкриється у звичайному браузері, там можна й встановити іконку. Або увійдіть тут із паролем.':'Вхід лише для команди майстерні.');
 }
-function gateIdle(){gateView(inApp()?'inapp':'idle')}
+function gateIdle(){if(standalone()&&isIOS())$('#gPw').dataset.open='1';gateView(inApp()?'inapp':'idle')}
 $('#gOpen').onclick=()=>{location.href=escUrl()};
 $('#gCopy').onclick=async()=>{try{await navigator.clipboard.writeText(CRM_URL);$('#gMsg').textContent='Посилання скопійовано. Відкрийте Safari або Chrome і вставте його в адресний рядок.'}catch{$('#gMsg').textContent='Скопіюйте адресу вручну: '+CRM_URL}};
 $('#gPwT').onclick=()=>{$('#gPw').dataset.open='1';gateView('idle');$('#gEm').focus()};
