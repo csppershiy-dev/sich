@@ -236,6 +236,7 @@ button{cursor:pointer}
     <p class="sub">Щоранку пройдіть список: «Так» — етап закрито, дата стоїть, заявка йде далі. «Ще ні» — заявка лишається у вас, день рахується.</p>
     <div class="inst" id="pushBar" hidden style="margin:0 0 12px"></div>
     <div class="chips" id="mePick" role="group" aria-label="Хто я"></div>
+    <div class="kpis mystats" id="myStats" hidden></div>
     <div class="tasks" id="mine"></div>
   </div>
 </section>
@@ -252,6 +253,7 @@ button{cursor:pointer}
 .bhead h2{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.1;letter-spacing:-.02em}
 .bhead p{margin:6px 0 0;color:var(--mute)}
 </style>
+<style>.bnav a[hidden],.tabs a[hidden],.chips[hidden],.kpis[hidden],.bnav[hidden]{display:none!important}.mystats{margin:4px 0 16px;grid-template-columns:repeat(4,minmax(0,1fr))}.mystats .kpi{padding:10px 8px}.mystats .kpi b{font-size:20px}.mystats .kpi span{font-size:11.5px;line-height:1.25;display:block}.mystats .kpi.warnk b{color:var(--red)}</style>
 <section id="v-etapy" class="view" hidden>
   <div class="wrap bhead"><h2>Де зараз кожна заявка</h2><p>Колонки — кроки маршруту. Число на картці — скільки днів заявка стоїть на кроці; червоне — довше норми.</p></div>
   <div class="board" id="board"></div>
@@ -381,7 +383,9 @@ let userEmail='',db=null,orders=[],members=[],me='',teamLoaded=false,filt='activ
 const isOwner=()=>userEmail===OWNER;
 const myMember=()=>members.find(m=>(m.email||'').toLowerCase()===userEmail);
 const canManage=()=>isOwner()||((myMember()||{}).roles||[]).includes('manager');
-const ROLE_STEPS={docs:['letter'],design:['design'],metal:['metal'],laser:['laser'],engr:['engr'],ox:['ox'],coat:['coat'],clean:['clean'],asm:['asm'],manager:['letterSent','shipped','received','invoice','paid','back']};
+/* Owner sees everything; managers: orders + own tasks; masters: own tasks only. */
+const allowedViews=()=>isOwner()?['zayavky','moi','etapy','analityka']:canManage()?['zayavky','moi']:['moi'];
+const ROLE_STEPS={ship:['received','back'],docs:['letter'],design:['design'],metal:['metal'],laser:['laser'],engr:['engr'],ox:['ox'],coat:['coat'],clean:['clean'],asm:['asm'],manager:['letterSent','shipped','received','invoice','paid','back']};
 const nameBy=e=>(members.find(m=>(m.email||'').toLowerCase()===e)||{}).name||e||'';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -389,13 +393,13 @@ try{me=localStorage.getItem('sich-me')||''}catch{}
 
 /* ---------- model ---------- */
 const ST={active:['Активна','#d2562b'],pause:['Пауза','#737a85'],done:['Виконана','#2e8f57'],cancel:['Скасована','#9a9ea5']};
-const ROLES=[['manager','Менеджер (клієнти)'],['design','Дизайн'],['docs','Листи'],['metal','Підготовка металу'],['laser','Лазерне гравіювання'],['engr','Ручне гравіювання'],['ox','Оксидування'],['coat','Покриття / золото'],['clean','Чистка'],['asm','Збірка']];
+const ROLES=[['manager','Менеджер (клієнти)'],['design','Дизайн'],['docs','Листи'],['metal','Підготовка металу'],['laser','Лазерне гравіювання'],['engr','Ручне гравіювання'],['ox','Оксидування'],['coat','Покриття / золото'],['clean','Чистка'],['asm','Збірка'],['ship','Прийом / відправка зброї']];
 // [key, title, daily question, yes-label, role, norm days, needs service tag]
 const STEPS=[
  ['letter','Лист готовий','Лист для клієнта готовий?','Готовий','docs',2],
  ['letterSent','Лист у клієнта','Лист передали клієнту?','Передали','manager',2],
  ['shipped','Клієнт відправив','Клієнт відправив виріб?','Відправив','manager',7],
- ['received','Виріб у майстерні','Виріб прийшов до нас?','Прийшов','manager',7],
+ ['received','Виріб у майстерні','Виріб прийшов до нас?','Прийшов','ship',7],
  ['metal','Підготовка металу','Підготовку металу завершено?','Готово','metal',3],
  ['laser','Лазерне гравіювання','Лазерне гравіювання завершено?','Готово','laser',5,['Лазерне гравіювання']],
  ['engr','Ручне гравіювання','Ручне гравіювання завершено?','Готово','engr',5,['Ручне гравіювання']],
@@ -405,7 +409,7 @@ const STEPS=[
  ['asm','Збірка','Збірку завершено?','Готово','asm',2],
  ['invoice','Рахунок виставлено','Рахунок клієнту виставили?','Виставили','manager',1],
  ['paid','Оплата','Клієнт оплатив?','Оплатив','manager',3],
- ['back','Відправили / видали','Виріб відправили або видали клієнту?','Відправили','manager',2]];
+ ['back','Відправили / видали','Виріб відправили або видали клієнту?','Відправили','ship',2]];
 const DESIGN=['design','Дизайн','Клієнт затвердив дизайн?','Затвердив','design',5,['Лазерне гравіювання','Ручне гравіювання']];
 const ALL=[DESIGN,...STEPS],SK=Object.fromEntries(ALL.map(s=>[s[0],s]));
 const WHYS=['Чекаємо клієнта','Черга','Немає деталей / матеріалу','Немає часу','Інше'];
@@ -418,6 +422,7 @@ const span=(a,b)=>a&&b?Math.max(0,dn(b)-dn(a)):null;
 const fd=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'';
 const money=n=>n?Math.round(n).toLocaleString('uk-UA')+' ₴':'—';
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const addDays=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 const r1=x=>x==null?'—':(Math.round(x*10)/10).toLocaleString('uk-UA');
 const dw=n=>{n=Math.round(n);const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'день':a>=2&&a<=4&&(b<12||b>14)?'дні':'днів')};
@@ -431,7 +436,7 @@ const stepOn=(o,s)=>{const v=(o.skip||{})[s[0]];return v===true?false:v===false?
 const doneOf=(o,k)=>(o.done||{})[k]||'';
 function current(o){if(o.status!=='active')return null;for(const s of STEPS)if(stepOn(o,s)&&!doneOf(o,s[0]))return s;return null}
 function prevDone(o,k){let last=o.date||'';for(const s of STEPS){if(s[0]===k)break;if(stepOn(o,s)&&doneOf(o,s[0]))last=doneOf(o,s[0])>last?doneOf(o,s[0]):last}return last}
-const ownerOf=(o,s)=>s[4]==='manager'?mgr(o):((o.who||{})[s[0]]||roleOwner(s[4]));
+const ownerOf=(o,s)=>s[4]==='manager'?mgr(o):s[4]==='ship'?((o.who||{})[s[0]]||roleOwner('ship')||mgr(o)):((o.who||{})[s[0]]||roleOwner(s[4]));
 function mk(o,s,since){const k=s[0],t=today(),due=(o.due||{})[k]||'',d=span(since,t)??0;
   return{o,k,s,title:s[1],q:s[2],yes:s[3],owner:ownerOf(o,s),since,d,late:d>s[5],due,overdue:!!due&&due<t,answered:(o.ans||{})[k]===t,misses:(o.misses||{})[k]||0,why:(o.why||{})[k]||''}}
 function tasks(o){if(o.status!=='active')return[];const L=[],c=current(o);if(c)L.push(mk(o,c,prevDone(o,c[0])));if(stepOn(o,DESIGN)&&!doneOf(o,'design'))L.push(mk(o,DESIGN,o.date));return L}
@@ -470,14 +475,25 @@ function renderRoute(){
   return {by,hot};
 }
 /* ---------- my tasks ---------- */
+/* Personal numbers for one person: what is open now and how the last 30 days went. */
+function personStats(name,open){const t=today(),from=addDays(t,-30),R={now:open.length,todo:open.filter(x=>!x.answered).length,late:open.filter(x=>x.late||x.overdue).length,done:0,ontime:0,d:[],miss:0,rej:0};
+  for(const o of orders)for(const s of ALL){if(ownerOf(o,s)!==name||!stepOn(o,s))continue;const k=s[0];R.miss+=(o.misses||{})[k]||0;R.rej+=(o.rej||{})[k]||0;
+    const d=doneOf(o,k);if(!d||d<from)continue;const v=k==='design'?span(o.date,d):span(prevDone(o,k),d);R.done++;if(v!=null){R.d.push(v);const due=(o.due||{})[k];if(v<=s[5]&&(!due||d<=due))R.ontime++}}
+  return R}
+function drawMyStats(open){const b=$('#myStats');if(!me||me==='*'||me==='-'){b.hidden=true;return}
+  const R=personStats(me,open),pct=R.done?Math.round(R.ontime/R.done*100)+'%':'—';
+  const K=[[R.now,'у роботі зараз'],[R.late,'довше норми / прострочено',R.late>0],[R.todo,'не відмічено сьогодні',R.todo>0],[R.done,'закрито за 30 днів'],[pct,'вчасно (у межах норми)'],[R.d.length?r1(avg(R.d)):'—','сер. днів на кроці'],[R.miss,'разів «ще ні»'],[R.rej,'повернуто менеджером',R.rej>0]];
+  b.innerHTML=K.map(x=>`<div class="kpi${x[2]?' warnk':''}"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join('');b.hidden=false}
 function myTasks(){return orders.flatMap(tasks).filter(t=>me==='*'||t.owner===me||(me==='-'&&!t.owner))}
 function renderMine(){
   const ns=team();
+  $('#mePick').hidden=!isOwner();
   $('#mePick').innerHTML=ns.map(n=>`<button class="chip" type="button" data-me="${esc(n)}" aria-pressed="${me===n}">${esc(n)}</button>`).join('')+`<button class="chip" type="button" data-me="*" aria-pressed="${me==='*'}">Усі задачі</button><button class="chip" type="button" data-me="-" aria-pressed="${me==='-'}">Не призначені</button>`;
   if(!me){$('#mHead').textContent='Хто ви?';$('#mine').innerHTML=`<p class="empty">${ns.length?'Оберіть себе вгорі — покажу ваші задачі.':'Спершу додайте людей у «Команда» і позначте, хто за що відповідає.'}</p>`;return}
   const a=myTasks().sort((x,y)=>(x.answered-y.answered)||(y.overdue-x.overdue)||(y.late-x.late)||y.d-x.d),open=a.filter(t=>!t.answered).length;
   $('#mHead').textContent=(me==='*'?'Усі задачі':me==='-'?'Без відповідального':me)+(open?`: відмітити ${open} із ${a.length}`:a.length?': на сьогодні все відмічено':': задач немає');
   const t0=today(),pend=canManage()?pendings():[];
+  drawMyStats(a);
   const pendHtml=pend.length?`<h3 style="margin:6px 0 0">На підтвердження: ${pend.length}</h3>`+pend.map(p=>{const id=esc(p.o.id);return `<div class="task nod"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">${esc(p.s[1])} — ${esc(nameBy(p.by))} відмітив ${fd(p.date)}</span><span class="amt mute">№${esc(p.o.n)}</span></div><div class="cl">${esc(p.o.client||'Без імені')}${p.o.model?' · '+esc(p.o.model):''}</div></button>
     <div class="yn"><button class="yes" type="button" data-conf="${id}" data-k="${p.k}">Так, підтверджую</button><button class="no" type="button" data-rej="${id}" data-k="${p.k}">Не так</button></div>
     <div class="dueRow"><label>Виправити дату <input type="date" data-fix="${id}" data-k="${p.k}" value="${esc(p.date)}" max="${t0}"></label></div></div>`}).join('')+'<h3 style="margin:14px 0 0">Мої задачі</h3>':'';
@@ -602,7 +618,7 @@ function openOrder(o){
   $('#f-links').innerHTML=contactLinks(draft.contact);
   $('#del').hidden=!o||!isOwner();$('#del').textContent='Видалити';delete $('#del').dataset.sure;
   drawServ();drawVia();drawStatus();drawRoute();
-  const ro=!canManage();$('#frm').querySelectorAll('input,select,textarea,button:not([data-close])').forEach(el=>el.disabled=ro);$('.foot').hidden=ro;if(ro)$('#shT').textContent+=' · перегляд';
+  const ro=!canManage();$('#f-amount').closest('label').hidden=ro;$('#frm').querySelectorAll('input,select,textarea,button:not([data-close])').forEach(el=>el.disabled=ro);$('.foot').hidden=ro;if(ro)$('#shT').textContent+=' · перегляд';
   $('#sheet').hidden=false;document.body.style.overflow='hidden';
   if(!o)setTimeout(()=>$('#f-client').focus(),50);
 }
@@ -658,7 +674,7 @@ document.addEventListener('click',e=>{
   const w=e.target.closest('[data-why]');if(w){updateDoc(oref(w.dataset.why),{['why.'+w.dataset.k]:w.dataset.w}).catch(err=>toast(permMsg(err)));return}
   const c=e.target.closest('.card');if(c){const o=orders.find(x=>x.id===c.dataset.id);if(o)openOrder(o);return}
   const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;renderList();return}
-  const mp=e.target.closest('[data-me]');if(mp){me=mp.dataset.me;try{localStorage.setItem('sich-me',me)}catch{};renderMine();renderBanner();return}
+  const mp=e.target.closest('[data-me]');if(mp&&isOwner()){me=mp.dataset.me;try{localStorage.setItem('sich-me',me)}catch{};renderMine();renderBanner();return}
   const s=e.target.closest('[data-col]');if(s){location.hash='etapy';setTimeout(()=>document.getElementById('col-'+s.dataset.col)?.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'}),60)}});
 document.addEventListener('change',async e=>{const fx=e.target.closest('[data-fix]');if(fx&&fx.value){try{await updateDoc(oref(fx.dataset.fix),{['done.'+fx.dataset.k]:fx.value,['conf.'+fx.dataset.k]:true,['confBy.'+fx.dataset.k]:userEmail,upd:new Date().toISOString()});toast('Дату виправлено й підтверджено')}catch(err){toast(permMsg(err))}return}
   const d=e.target.closest('[data-due]');if(!d||!db)return;
@@ -667,7 +683,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 $('#add').onclick=()=>openOrder(null);
 ['#q','#fMan','#sort'].forEach(s=>$(s).addEventListener('input',renderList));
 const VIEWS=['zayavky','moi','etapy','analityka'];
-function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'zayavky';for(const x of VIEWS)document.getElementById('v-'+x).hidden=x!==v;document.querySelectorAll('.tabs a,.bnav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('#add').hidden=!canManage()||(v!=='zayavky'&&v!=='etapy');$('#teamBtn').hidden=!isOwner();renderBanner()}
+function applyNav(){const ok=allowedViews();document.querySelectorAll('.tabs a,.bnav a').forEach(a=>{a.hidden=!ok.includes(a.getAttribute('href').slice(1))});const bn=$('.bnav');if(bn)bn.style.gridTemplateColumns=`repeat(${ok.length},minmax(0,1fr))`;bn&&(bn.hidden=ok.length<2)}
+function route(){applyNav();const h=location.hash.slice(1),ok=allowedViews(),v=ok.includes(h)?h:ok[0];for(const x of VIEWS)document.getElementById('v-'+x).hidden=x!==v;document.querySelectorAll('.tabs a,.bnav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('#add').hidden=!canManage()||(v!=='zayavky'&&v!=='etapy');$('#teamBtn').hidden=!isOwner();renderBanner()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();renderAll();
 /* ---------- push notifications ---------- */
 const VAPID='BHIdvqAAmVgJo6CYuh6Q6lzbMTcX8MlalAKWy8X9XZiFnOGckWDbF-z-hjFrkUUrHH4OZ3NIPPA-S_gf9Kfvhs8';
@@ -698,8 +715,8 @@ function startData(){
     sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();applyPendingYes();if(!drawPush.done){drawPush.done=1;drawPush()}
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
   unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[]})):[];
-    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(mine&&!me){me=mine.name;try{localStorage.setItem('sich-me',me)}catch{}}else if(!mine&&!me&&isOwner()){me='*'}
-    if(!$('#teamSheet').hidden)drawTeam();renderAll()},()=>{}));
+    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(!isOwner()){me=mine?mine.name:''}else if(!me){me=mine?mine.name:'*'}if(me){try{localStorage.setItem('sich-me',me)}catch{}}
+    if(!$('#teamSheet').hidden)drawTeam();renderAll();route()},()=>{}));
 }
 function stopData(){drawPush.done=0;unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
 function denied(){stopData();gateView('denied',`Для ${userEmail} доступу немає. Попросіть власника додати цю пошту в «Команда».`)}
@@ -757,7 +774,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261211-3';
+const BUILD='20261212-1';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
