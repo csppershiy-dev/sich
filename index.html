@@ -590,7 +590,7 @@ const W=1620,H=1200;
 const MODELS=[
  {id:'fort12',n:'Форт-12',thumb:'img/k-fort12.jpg',img:'img/fort12.jpg?v=3',lab:'img/fort12-lab.png?v=4',ready:true,zones:{slide:[[278,117],[979,117],[1003,190],[278,190]],frame:[[282,228],[686,228],[686,286],[282,286]]},area:{slide:7,frame:3}},
  {id:'fort9',n:'Форт-9',thumb:'img/k-fort9.jpg?v=2',img:'img/fort9.jpg?v=1',lab:'img/fort9-lab.png?v=4',ready:true,zones:{slide:[[150,106],[862,106],[886,192],[150,192]],frame:[[214,238],[690,238],[690,292],[214,292]]},area:{slide:8,frame:3}},
- {id:'fort14',n:'Форт-14',thumb:'img/k-fort14.jpg?v=2',img:'img/fort14.jpg?v=1',lab:'img/fort14-lab.png?v=1',ready:true,zones:{slide:[[364,128],[1060,128],[1090,210],[364,210]],frame:[[364,238],[815,238],[815,288],[364,288]]},area:{slide:9,frame:3}},
+ {id:'fort14',n:'Форт-14',thumb:'img/k-fort14.jpg?v=2',img:'img/fort14.jpg?v=1',lab:'img/fort14-lab.png?v=2',ready:true,zones:{slide:[[364,128],[1060,128],[1090,210],[364,210]],frame:[[364,238],[815,238],[815,288],[364,288]]},area:{slide:9,frame:3}},
  {id:'fort17',n:'Форт-17',thumb:'img/k-fort17.jpg',poly:true},
  {id:'fort19',n:'Форт-19',thumb:'img/k-fort19.jpg',poly:true},
  {id:'fort20',n:'Форт-20',thumb:'img/k-fort20.jpg',poly:true}];
@@ -713,7 +713,7 @@ const PATS=[{id:'none',n:'Без гравіювання'},{id:'scroll',n:'Вен
 /* ---- фото й рендер ---- */
 const cv=$('kcv'),ctx=cv.getContext('2d',{willReadFrequently:true});
 const pc=document.createElement('canvas');pc.width=W;pc.height=H;const pg=pc.getContext('2d',{willReadFrequently:true});
-let SRC,LUM,LAB,OUT,NOISE,loaded=null;
+let SRC,LUM,LAB,EDGE,OUT,NOISE,loaded=null;
 const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u;});
 async function load(m){
   if(loaded===m.id){render();return;}
@@ -725,6 +725,9 @@ async function load(m){
     tg.clearRect(0,0,W,H);tg.drawImage(b,0,0,W,H);const ld=tg.getImageData(0,0,W,H).data;
     LUM=new Uint8Array(W*H);LAB=new Uint8Array(W*H);NOISE=new Float32Array(W*H);
     for(let i=0,p=0;i<W*H;i++,p+=4){LUM[i]=(SRC[p]*77+SRC[p+1]*150+SRC[p+2]*29)>>8;LAB[i]=Math.round(ld[p]/40);NOISE[i]=Math.random();}
+    /* pixels within 3 px of the background: the photo's soft light rim. They get only part of the colour, so the paint does not spill past the gun's edge. */
+    EDGE=new Uint8Array(W*H);for(let i=0;i<W*H;i++)if(LAB[i]===0)EDGE[i]=1;
+    for(let r=0;r<3;r++){const nx=EDGE.slice();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!EDGE[i]&&(EDGE[i-1]||EDGE[i+1]||EDGE[i-W]||EDGE[i+W]))nx[i]=1}EDGE=nx}
     OUT=ctx.createImageData(W,H);loaded=m.id;if(box)box.hidden=true;render();
   }catch(e){if(box)box.textContent='Не вдалося завантажити фото. Оновіть сторінку.';}
 }
@@ -733,7 +736,9 @@ function render(original){
   const d=OUT.data,L=[null];PARTS.forEach(p=>L[p.id]=lut(st.fin[p.k]));
   for(let i=0,p=0;i<W*H;i++,p+=4){const k=LAB[i];
     if(original||k===0||k===5){d[p]=SRC[p];d[p+1]=SRC[p+1];d[p+2]=SRC[p+2];}
-    else{const T=L[k],l=LUM[i]*3;d[p]=T[l];d[p+1]=T[l+1];d[p+2]=T[l+2];}
+    else{const T=L[k],l=LUM[i]*3;
+      if(EDGE[i]){const a=Math.min(1,Math.max(0,(LUM[i]-110)/120)),q=1-a;d[p]=T[l]*q+SRC[p]*a;d[p+1]=T[l+1]*q+SRC[p+1]*a;d[p+2]=T[l+2]*q+SRC[p+2]*a;}
+      else{d[p]=T[l];d[p+1]=T[l+1];d[p+2]=T[l+2];}}
     d[p+3]=255;}
   if(!original&&st.pat!=='none')engrave(d);
   ctx.putImageData(OUT,0,0);
