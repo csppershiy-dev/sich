@@ -93,6 +93,10 @@ button{cursor:pointer}
 .mtask .chk label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;border-bottom:1px solid var(--line)}
 .mtask .chk input{width:22px;height:22px;accent-color:#2e8f57;flex:none}.mtask .chk small{margin-left:auto;color:var(--mute);font-size:12px}
 .mtask .chk input:checked+span{color:var(--mute);text-decoration:line-through}
+.mtask .chk label.lock{color:var(--mute)}
+.ask{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:light-dark(#fff3cd,#3a3216);font-size:14px;line-height:1.35}
+.stg .ops{margin:6px 0 0;font-size:13px;color:var(--mute);line-height:1.5}.stg .ops s{color:var(--mute)}.stg .ops b{color:var(--ink);font-weight:600}
+.stg .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.stg .undo{min-height:34px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink)}
 .cmr{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.cmr .in{flex:1 1 180px;min-height:42px;font-size:15px}
 .cmr button{min-height:42px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;font-weight:700;font-size:13px;color:var(--ink)}
 .cmr .prob{color:var(--red);border-color:var(--red)}
@@ -437,7 +441,7 @@ const mySees=()=>((myMember()||{}).sees||[]).filter(n=>n!==me&&members.some(m=>m
 let peek='';
 /* Owner sees everything; managers: orders + own tasks; masters: own tasks only. */
 const allowedViews=()=>isOwner()?['zayavky','moi','etapy','analityka']:(canManage()||canCreate()||mySees().length)?['zayavky','moi']:['moi'];
-const ROLE_STEPS={ship:['received','back'],docs:['letter'],design:['design'],master:['m1','m2'],laser:['laser'],coat:['coat'],manager:['letterSent','shipped','received','invoice','paid','back']};
+const ROLE_STEPS={ship:['received','back'],docs:['letter'],design:['design'],master:['m1','m2','m3'],laser:['laser'],coat:['cera','gold'],manager:['letterSent','shipped','received','invoice','paid','back']};
 const nameBy=e=>(members.find(m=>(m.email||'').toLowerCase()===e)||{}).name||e||'';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -453,9 +457,11 @@ const STEPS=[
  ['shipped','Клієнт відправив','Клієнт відправив виріб?','Відправив','manager',7],
  ['received','Виріб у майстерні','Виріб прийшов до нас?','Прийшов','ship',7],
  ['m1','У майстра','Майстер закінчив свою частину?','Віддав','master',5],
- ['laser','Лазерне гравіювання','Лазерне гравіювання завершено?','Готово','laser',5,['Лазерне гравіювання']],
- ['coat','Покриття (Cerakote / золото)','Виріб повернувся з покриття?','Повернувся','coat',7,['Фарбування','Золочення']],
- ['m2','У майстра: збирання','Майстер закінчив збирання?','Віддав','master',4],
+ ['laser','Лазер готовий','Лазерне гравіювання готове?','Готове','laser',5,['Лазерне гравіювання']],
+ ['m2','У майстра після лазера','Майстер закінчив після лазера?','Віддав','master',4],
+ ['cera','Cerakote готовий','Cerakote готовий — повернувся від підрядника?','Готовий','coat',7,['Фарбування']],
+ ['gold','Золото готове','Золото готове — повернулося із заводу?','Готове','coat',10,['Золочення']],
+ ['m3','У майстра: збирання','Майстер зібрав і почистив?','Віддав','master',3],
  ['invoice','Рахунок виставлено','Рахунок клієнту виставили?','Виставили','manager',1],
  ['paid','Оплата','Клієнт оплатив?','Оплатив','manager',3],
  ['back','Відправили / видали','Виріб відправили або видали клієнту?','Відправили','ship',2]];
@@ -463,7 +469,7 @@ const DESIGN=['design','Дизайн','Клієнт затвердив диза�
 const ALL=[DESIGN,...STEPS],SK=Object.fromEntries(ALL.map(s=>[s[0],s]));
 const WHYS=['Чекаємо клієнта','Черга','Немає деталей / матеріалу','Немає часу','Інше'];
 const REJW=['Не отримав(ла) виріб','Є недоробка','Не те, що в заявці','Інше'];
-const SERV=[['Лазерне гравіювання',/лазер|laser/i],['Ручне гравіювання',{test:t=>/ручн|штих/i.test(t)||(/грав/i.test(t)&&!/лазер|laser/i.test(t))}],['Оксидування',/окс/i],['Фарбування',/фарб|церак|cerak|покрас|н-\d|h-\d/i],['Золочення',/золот|gold/i],['Сертифікат',/сертиф/i]];
+const SERV=[['Лазерне гравіювання',/лазер|laser/i],['Ручне гравіювання',{test:t=>/ручн|штих/i.test(t)||(/грав/i.test(t)&&!/лазер|laser/i.test(t))}],['Оксидування',/окс/i],['Фарбування',/фарб|церак|cerak|покрас|н-\d|h-\d/i],['Золочення',/золот|золоч|позол|gold/i],['Сертифікат',/сертиф/i]];
 const MON=['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'],MONF=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -487,27 +493,33 @@ const iTake=()=>isOwner()||intakers().some(m=>m.name===me);
 const pad2=n=>String(n).padStart(2,'0');
 const fdt=iso=>{if(!iso)return'';const d=new Date(iso);return isNaN(d)?'':pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())};
 const logE=a=>({at:new Date().toISOString(),by:userEmail,a});
-function needs(o,s){if(isCert(o))return false;if(s[0]==='m2')return stepOn(o,SK.laser)||stepOn(o,SK.coat);if(!s[6])return true;const t=tags(o);return s[6].some(x=>t.includes(x))}
+function needs(o,s){if(isCert(o))return false;if(s[0]==='m2')return stepOn(o,SK.laser);if(s[0]==='m3')return stepOn(o,SK.cera)||stepOn(o,SK.gold);if(!s[6])return true;const t=tags(o);return s[6].some(x=>t.includes(x))}
 /* Master's checklist, built from the order's services. Outside work (laser, Cerakote, gold) splits it into two passes. */
-const MI={razb:'Розбирання',clean1:'Чистка',prep:'Обробка й підготовка металу',engr:'Ручне гравіювання',prep2:'Підготовка металу після гравіювання',ox:'Гаряче оксидування',clean2:'Чистка',asm:'Збирання'};
-function masterPlan(o){const t=tags(o),paint=t.includes('Фарбування'),gold=t.includes('Золочення'),hand=t.includes('Ручне гравіювання'),laser=stepOn(o,SK.laser),
-    ox=t.includes('Оксидування')||((hand||laser)&&!paint&&!gold),metal=ox||gold||hand;
-  const pre=['razb'];if(t.includes('Оксидування')||gold)pre.push('clean1');if(metal)pre.push('prep');if(hand)pre.push('engr');
-  const post=[];if((hand||laser)&&ox)post.push('prep2');if(ox)post.push('ox');if(metal)post.push('clean2');post.push('asm');
-  return stepOn(o,SK.m2)?{m1:pre,m2:post}:{m1:[...pre,...post],m2:[]}}
-const isM=k=>k==='m1'||k==='m2';
+const MI={razb:'Розбирання',clean1:'Чистка',prep:'Обробка й підготовка металу',engr:'Ручне гравіювання',prep2:'Підготовка металу після гравіювання',ox:'Гаряче оксидування',cleanA:'Чистка',asm:'Збирання',cleanZ:'Чистка'};
+/* The master's work for an order, from its services. Outside work (laser, Cerakote, gold) splits it into passes m1 / m2 / m3. */
+function masterPlan(o){const t=tags(o),paint=t.includes('Фарбування'),gold=t.includes('Золочення'),hand=t.includes('Ручне гравіювання'),laser=stepOn(o,SK.laser),eng=hand||laser,
+    ox=t.includes('Оксидування')||(eng&&!paint&&!gold),cleanA=(ox||gold)&&!eng&&!paint;
+  const q=['razb'];if(cleanA)q.push('clean1');if(ox||gold||eng)q.push('prep');if(hand)q.push('engr');if(laser)q.push('#L');
+  if(eng&&(ox||paint||gold))q.push('prep2');if(ox)q.push('ox');if(paint||gold)q.push('#C');if(cleanA)q.push('cleanA');q.push('asm');if(!cleanA&&(eng||gold))q.push('cleanZ');
+  const P={m1:[],m2:[],m3:[]};let c='m1';for(const x of q){if(x==='#L'){c='m2';continue}if(x==='#C'){c='m3';continue}P[c].push(x)}return P}
+const designOk=o=>!stepOn(o,DESIGN)||!!doneOf(o,'design');
+const isM=k=>k==='m1'||k==='m2'||k==='m3';
 const chkOf=(o,k)=>((o.chk||{})[k]||{});
 /* Who has to accept the work: the next person in the chain for the master, the order's manager otherwise. */
-function receiverOf(o,k){if(isM(k)){const i=STEPS.findIndex(s=>s[0]===k);for(const s of STEPS.slice(i+1)){if(!stepOn(o,s))continue;if(s[0]==='laser'||s[0]==='coat')return ownerOf(o,s)||mgr(o);if(s[0]==='m2')continue;break}return ownerOf(o,SK.back)||mgr(o)}return mgr(o)}
+function receiverOf(o,k){if(isM(k)){const i=STEPS.findIndex(s=>s[0]===k);for(const s of STEPS.slice(i+1)){if(!stepOn(o,s))continue;if(['laser','cera','gold'].includes(s[0]))return ownerOf(o,s)||mgr(o);if(isM(s[0]))continue;break}return ownerOf(o,SK.back)||mgr(o)}return mgr(o)}
+/* The only date anyone can take back: the last step marked on the route (and the design, until engraving starts). */
+function lastDone(o){const c=current({...o,status:'active'}),idx=c?STEPS.indexOf(c):STEPS.length;for(let i=idx-1;i>=0;i--){const s=STEPS[i];if(stepOn(o,s)&&doneOf(o,s[0]))return s[0]}return ''}
+const canUndo=(o,k)=>{if(!doneOf(o,k))return false;if(k==='design'){if(doneOf(o,'laser')||chkOf(o,'m1').engr)return false}else if(lastDone(o)!==k)return false;return canManage()||((o.doneBy||{})[k]===userEmail&&!(o.conf||{})[k])};
+const notesOf=(o,k)=>Object.values(o.cm||{}).filter(c=>c.k===k&&!c.sys);
 const lastAct=(o,k)=>{let d=(o.took||{})[k]||'';for(const v of Object.values(chkOf(o,k)))if(v>d)d=v;for(const c of Object.values(o.cm||{}))if(c.k===k&&c.at&&c.at.slice(0,10)>d)d=c.at.slice(0,10);return d};
 const stepOn=(o,s)=>{const v=(o.skip||{})[s[0]];return v===true?false:v===false?true:needs(o,s)};
 const doneOf=(o,k)=>(o.done||{})[k]||'';
 function current(o){if(o.status!=='active')return null;for(const s of STEPS)if(stepOn(o,s)&&!doneOf(o,s[0]))return s;return null}
 function prevDone(o,k){let last=o.date||'';for(const s of STEPS){if(s[0]===k)break;if(stepOn(o,s)&&doneOf(o,s[0]))last=doneOf(o,s[0])>last?doneOf(o,s[0]):last}return last}
-const ownerOf=(o,s)=>s[4]==='manager'?mgr(o):s[4]==='ship'?((o.who||{})[s[0]]||roleOwner('ship')||mgr(o)):s[4]==='coat'?((o.who||{})[s[0]]||roleOwner('coat')||roleOwner('ship')||mgr(o)):((o.who||{})[s[0]]||roleOwner(s[4]));
+const ownerOf=(o,s)=>s[4]==='manager'?mgr(o):s[4]==='ship'?(roleOwner('ship')||mgr(o)):s[4]==='coat'?(roleOwner('coat')||roleOwner('ship')||mgr(o)):roleOwner(s[4]);
 function mk(o,s,since){const k=s[0],t=today(),due=(o.due||{})[k]||'',d=span(since,t)??0;
-  const la=isM(k)?lastAct(o,k):'',idle=isM(k)?span(la||since,t)??0:0;
-  return{o,k,s,title:s[1],q:s[2],yes:s[3],owner:ownerOf(o,s),since,d,late:d>s[5],due,overdue:!!due&&due<t,answered:(o.ans||{})[k]===t||(isM(k)&&la===t),misses:(o.misses||{})[k]||0,why:(o.why||{})[k]||'',took:(o.took||{})[k]||'',idle}}
+  const la=isM(k)?lastAct(o,k):'',idle=isM(k)?span(la||since,t)??0:0,noteToday=notesOf(o,k).some(c=>(c.at||'').slice(0,10)===t);
+  return{o,k,s,title:s[1],q:s[2],yes:s[3],owner:ownerOf(o,s),since,d,late:d>s[5],due,overdue:!!due&&due<t,answered:(o.ans||{})[k]===t||(isM(k)&&la===t)||noteToday,noteToday,blocked:k==='laser'&&!designOk(o),misses:(o.misses||{})[k]||0,why:(o.why||{})[k]||'',took:(o.took||{})[k]||'',idle}}
 function tasks(o){if(o.status!=='active')return[];const L=[],c=current(o);if(c)L.push(mk(o,c,prevDone(o,c[0])));if(stepOn(o,DESIGN)&&!doneOf(o,'design'))L.push(mk(o,DESIGN,o.date));return L}
 const mainTask=o=>tasks(o).find(t=>t.k!=='design')||null;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
@@ -547,21 +559,22 @@ function renderRoute(){
 /* ---------- my tasks ---------- */
 /* Personal numbers for one person: what is open now and how the last 30 days went. */
 function personStats(name,open){const t=today(),from=addDays(t,-30),R={now:open.length,todo:open.filter(x=>!x.answered).length,late:open.filter(x=>x.late||x.overdue).length,done:0,ontime:0,d:[],miss:0,rej:0};
-  for(const o of orders)for(const s of ALL){if(ownerOf(o,s)!==name||!stepOn(o,s))continue;const k=s[0];R.miss+=(o.misses||{})[k]||0;R.rej+=(o.rej||{})[k]||0;
+  for(const o of orders)for(const s of ALL){if(ownerOf(o,s)!==name||!stepOn(o,s))continue;const k=s[0];R.miss+=((o.misses||{})[k]||0)+notesOf(o,k).length;R.rej+=(o.rej||{})[k]||0;
     const d=doneOf(o,k);if(!d||d<from)continue;const v=k==='design'?span(o.date,d):span(prevDone(o,k),d);R.done++;if(v!=null){R.d.push(v);const due=(o.due||{})[k];if(v<=s[5]&&(!due||d<=due))R.ontime++}}
   return R}
 function drawMyStats(open){const b=$('#myStats');if(!me||me==='*'||me==='-'){b.hidden=true;return}
   const R=personStats(me,open),pct=R.done?Math.round(R.ontime/R.done*100)+'%':'—';
-  const K=[[R.now,'у роботі зараз'],[R.late,'довше норми / прострочено',R.late>0],[R.todo,'не відмічено сьогодні',R.todo>0],[R.done,'закрито за 30 днів'],[pct,'вчасно (у межах норми)'],[R.d.length?r1(avg(R.d)):'—','сер. днів на кроці'],[R.miss,'разів «ще ні»'],[R.rej,'повернуто менеджером',R.rej>0]];
+  const K=[[R.now,'у роботі зараз'],[R.late,'довше норми / прострочено',R.late>0],[R.todo,'не відмічено сьогодні',R.todo>0],[R.done,'закрито за 30 днів'],[pct,'вчасно (у межах норми)'],[R.d.length?r1(avg(R.d)):'—','сер. днів на кроці'],[R.miss,'приміток'],[R.rej,'повернуто менеджером',R.rej>0]];
   b.innerHTML=K.map(x=>`<div class="kpi${x[2]?' warnk':''}"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join('');b.hidden=false}
 function myTasks(){const who=peek==='*'?[me,...mySees()]:peek&&mySees().includes(peek)?[peek]:[me];return orders.flatMap(tasks).filter(t=>me==='*'||(me==='-'?!t.owner:who.includes(t.owner)))}
 function mTask(t){const o=t.o,id=esc(o.id),k=t.k,items=masterPlan(o)[k]||[],ck=chkOf(o,k),left=items.filter(i=>!ck[i]),rc=receiverOf(o,k);
   const cms=Object.entries(o.cm||{}).map(([cid,c])=>({cid,...c})).filter(c=>c.k===k).sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,3);
-  const state=t.took?`у роботі з ${fd(t.took)}${t.idle>=2?` · <b class="bad">без змін ${dw(t.idle)}</b>`:''}`:`чекає ${dw(t.d)} — ще не взяли`;
+  const state=t.took?`у роботі з ${fd(t.took)}${t.idle>=2?` · <b class="bad">без змін ${dw(t.idle)}</b>`:''}`:`чекає ${dw(t.d)} — ще не взяли`,ask=t.took?t.idle>=3&&!t.noteToday:t.d>=2&&!t.noteToday;
   return `<div class="task mtask ${t.idle>=3||(!t.took&&t.d>=2)?'bad':t.took?'ok':'nod'}"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">№${esc(o.n)} · ${esc(t.title)}</span><span class="amt mute">${items.length-left.length}/${items.length}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}${o.desc?' — '+esc(o.desc):''}</div><div class="r4"><span>${state}</span>${peek||me==='*'?`<span>${esc(t.owner||'не призначено')}</span>`:''}</div></button>
-  <div class="chk">${items.map(i=>`<label><input type="checkbox" data-chk="${id}|${k}|${i}" ${ck[i]?'checked':''}><span>${esc(MI[i])}</span>${ck[i]?`<small>${fd(ck[i])}</small>`:''}</label>`).join('')}</div>
-  <div class="yn">${t.took?`<button class="yes" type="button" data-give="${id}" data-k="${k}" data-left="${left.length}">Віддав${rc?' — '+esc(rc):''}</button>`:`<button class="yes" type="button" data-took="${id}" data-k="${k}">Взяв у роботу</button>`}</div>
-  <div class="cmr"><input class="in" data-cmi="${id}|${k}" placeholder="Коментар: що зроблено, що заважає" maxlength="300"><button type="button" data-cm="${id}|${k}">Додати</button><button type="button" class="prob" data-cmp="${id}|${k}">Є проблема</button></div>
+  <div class="chk">${items.map(i=>{const lock=i==='engr'&&!designOk(o)&&!ck[i];return `<label class="${lock?'lock':''}"><input type="checkbox" data-chk="${id}|${k}|${i}" ${ck[i]?'checked':''} ${lock?'disabled':''}><span>${esc(MI[i])}${lock?' — чекаємо затвердження дизайну':''}</span>${ck[i]?`<small>${fd(ck[i])}</small>`:''}</label>`}).join('')}</div>
+  <div class="yn">${t.took?`<button class="yes" type="button" data-give="${id}" data-k="${k}" data-left="${left.length}">Віддав${rc?' — '+esc(rc):''}</button>${items.length-left.length===0?`<button class="no" type="button" data-untake="${id}" data-k="${k}">↩ Не взяв</button>`:''}`:`<button class="yes" type="button" data-took="${id}" data-k="${k}">Взяв у роботу</button>`}</div>
+  ${ask?`<p class="ask">${t.took?'Кілька днів без змін — напишіть, що заважає.':'Виріб чекає — напишіть, чому ще не взяли.'}</p>`:''}
+  <div class="cmr"><input class="in" data-cmi="${id}|${k}" placeholder="Примітка: що зроблено, що заважає" maxlength="300"><button type="button" data-cm="${id}|${k}">Додати</button><button type="button" class="prob" data-cmp="${id}|${k}">Є проблема</button></div>
   ${cms.length?`<div class="cml">${cms.map(c=>`<p class="${c.p?'p':''}">${esc(fdt(c.at))} · <b>${esc(nameBy(c.by))}</b>${c.p?' · проблема':''}: ${esc(c.t)}</p>`).join('')}</div>`:''}</div>`}
 function renderMine(){
   const ns=team();
@@ -578,16 +591,17 @@ function renderMine(){
   const pendHtml=pend.length?`<h3 style="margin:6px 0 0">На підтвердження: ${pend.length}</h3>`+pend.map(p=>{const id=esc(p.o.id);return `<div class="task nod"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">${isM(p.k)?`${esc(nameBy(p.by))} віддав(ла): ${esc(p.s[1].toLowerCase())}`:`${esc(p.s[1])} — ${esc(nameBy(p.by))} відмітив ${fd(p.date)}`}</span><span class="amt mute">№${esc(p.o.n)}</span></div><div class="cl">${esc(p.o.client||'Без імені')}${p.o.model?' · '+esc(p.o.model):''}</div></button>
     <div class="yn"><button class="yes" type="button" data-conf="${id}" data-k="${p.k}">${isM(p.k)?'Прийняв(ла)':'Так, підтверджую'}</button><button class="no" type="button" data-rej="${id}" data-k="${p.k}">${isM(p.k)?'Не прийняв(ла)':'Не так'}</button></div>
     <div class="whys" data-rejbox="${id}|${p.k}" hidden>${REJW.map(w=>`<button type="button" data-rejw="${id}|${p.k}|${esc(w)}">${esc(w)}</button>`).join('')}</div>
-    <div class="dueRow"><label>Виправити дату <input type="date" data-fix="${id}" data-k="${p.k}" value="${esc(p.date)}" max="${t0}"></label></div></div>`}).join('')+'<h3 style="margin:14px 0 0">Мої задачі</h3>':'';
+    </div>`}).join('')+'<h3 style="margin:14px 0 0">Мої задачі</h3>':'';
   const wtHtml=wt.length?`<h3 style="margin:6px 0 0">Нові заявки — прийміть у роботу: ${wt.length}</h3>`+wt.map(o=>{const id=esc(o.id);return `<div class="task bad"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">№${esc(o.n)} · ${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</span></div><div class="cl">${esc(o.desc||o.service||'')}</div><div class="r4"><span>створив ${esc(nameBy(o.createdBy))} ${esc(fdt(o.createdAt))}</span></div></button>
     <div class="yn"><button class="yes" type="button" data-take="${id}">Беру в роботу</button></div></div>`}).join('')+(!pend.length&&a.length?'<h3 style="margin:14px 0 0">Мої задачі</h3>':''):'';
   const other=t=>peek&&t.owner!==me;
-  $('#mine').innerHTML=wtHtml+pendHtml+a.map(t=>{if(isM(t.k))return mTask(t);const o=t.o,id=esc(o.id),noToday=(o.lastNo||{})[t.k]===t0;
-    return `<div class="task ${t.answered?'answered':''} ${t.overdue||t.late?'bad':t.due?'ok':'nod'}"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">${esc(t.q)}</span><span class="amt mute">№${esc(o.n)}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</div><div class="r4"><span class="${t.late?'warn':''}">чекає ${esc(dw(t.d))} (норма ${dw(t.s[5])})</span>${t.misses?`<span>«ще ні» ×${t.misses}</span>`:''}${t.why?`<span>${esc(t.why)}</span>`:''}${me==='*'||peek?`<span>${esc(t.owner||'не призначено')}</span>`:''}${t.answered?'<b>сьогодні відмічено</b>':''}</div></button>
+  $('#mine').innerHTML=wtHtml+pendHtml+a.map(t=>{if(isM(t.k))return mTask(t);const o=t.o,id=esc(o.id),ns=notesOf(o,t.k).sort((x,y)=>(y.at||'').localeCompare(x.at||'')).slice(0,2),ask=(t.late||t.overdue)&&!t.noteToday&&!t.blocked;
+    return `<div class="task ${t.answered?'answered':''} ${t.overdue||t.late?'bad':'nod'}"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">${esc(t.q)}</span><span class="amt mute">№${esc(o.n)}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</div><div class="r4"><span class="${t.late?'warn':''}">чекає ${esc(dw(t.d))} (норма ${dw(t.s[5])})</span>${me==='*'||peek?`<span>${esc(t.owner||'не призначено')}</span>`:''}${t.noteToday?'<b>сьогодні є примітка</b>':''}</div></button>
     ${t.k==='invoice'?`<div class="dueRow"><label>Сума рахунку, ₴ <input type="number" inputmode="numeric" min="0" step="50" data-amt="${id}" value="${esc(o.amount||'')}" placeholder="0"></label></div>`:''}
-    ${other(t)&&!canManage()?'':`<div class="yn"><button class="yes" type="button" data-yes="${id}" data-k="${t.k}">Так — ${esc(t.yes.toLowerCase())}</button><button class="no" type="button" data-no="${id}" data-k="${t.k}">Ще ні</button></div>`}
-    ${noToday?`<div class="whys">${WHYS.map(w=>`<button type="button" data-why="${id}" data-k="${t.k}" data-w="${esc(w)}" aria-pressed="${t.why===w}">${esc(w)}</button>`).join('')}</div>`:''}
-    ${canManage()?`<div class="dueRow"><label>Термін <input type="date" data-due="${id}" data-k="${t.k}" value="${esc(t.due)}" min="${t0}"></label>${t.overdue?`<b class="bad">Прострочено на ${esc(dw(span(t.due,t0)))}</b>`:t.due?`<span>до ${fd(t.due)}</span>`:''}</div>`:(t.overdue?`<div class="dueRow"><b class="bad">Термін ${fd(t.due)} — прострочено</b></div>`:t.due?`<div class="dueRow"><span>Термін: до ${fd(t.due)}</span></div>`:'')}</div>`}).join('')||(pend.length||wt.length?'':'<p class="empty">Задач немає.</p>');
+    ${other(t)&&!canManage()?'':`<div class="yn">${t.blocked?'<button class="yes" type="button" disabled>Чекаємо затвердження дизайну</button>':`<button class="yes" type="button" data-yes="${id}" data-k="${t.k}">Так — ${esc(t.yes.toLowerCase())}</button>`}<button class="no" type="button" data-note="${id}|${t.k}">Примітка</button></div>`}
+    ${ask?`<p class="ask">Чому ще не зроблено? Напишіть коротко — побачать менеджер і власник.</p><div class="whys">${WHYS.map(w=>`<button type="button" data-quick="${id}|${t.k}|${esc(w)}">${esc(w)}</button>`).join('')}</div>`:''}
+    <div class="cmr" data-notebox="${id}|${t.k}" ${ask?'':'hidden'}><input class="in" data-cmi="${id}|${t.k}" placeholder="Примітка: що заважає, чому довго" maxlength="300"><button type="button" data-cm="${id}|${t.k}">Додати</button></div>
+    ${ns.length?`<div class="cml">${ns.map(c=>`<p>${esc(fdt(c.at))} · <b>${esc(nameBy(c.by))}</b>: ${esc(c.t)}</p>`).join('')}</div>`:''}</div>`}).join('')||(pend.length||wt.length?'':'<p class="empty">Задач немає.</p>');
 }
 function renderBanner(){
   const b=$('#plashka');
@@ -618,15 +632,15 @@ function renderStats(){
   const K=[[money(months[ym]?.s),'виручка, '+MONF[+ym.slice(5)-1]],[money(total),'усього в базі'],[money(paid.length?total/paid.length:0),'середній чек'],[orders.filter(o=>o.status==='active').length,'заявок у роботі'],[open,'не відмічено сьогодні'],[med(lead)==null?'—':dw(med(lead)),'від заявки до відправки (медіана)']];
   $('#kpis').innerHTML=K.map(x=>`<div class="kpi"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join('');
   const sr=ALL.map(s=>{const k=s[0],dur=[],fr=[];let miss=0;
-    for(const o of orders){miss+=(o.misses||{})[k]||0;const d=doneOf(o,k);if(!d||!stepOn(o,s))continue;
+    for(const o of orders){miss+=((o.misses||{})[k]||0)+notesOf(o,k).length;const d=doneOf(o,k);if(!d||!stepOn(o,s))continue;
       const v=k==='design'?span(o.date,d):span(prevDone(o,k),d);if(v!=null)dur.push(v);
       const ri=STEPS.findIndex(x=>x[0]==='received'),si=STEPS.findIndex(x=>x[0]===k);if(si>ri&&doneOf(o,'received')){const w=span(doneOf(o,'received'),d);if(w!=null)fr.push(w)}}
     const now=all.filter(x=>x.k===k);return{s,n:dur.length,a:avg(dur),fr:avg(fr),now:now.length,max:now.length?Math.max(...now.map(x=>x.d)):null,miss}});
   const worst=[...sr].filter(x=>x.a!=null&&x.n>=2).sort((x,y)=>y.a-x.a)[0];
-  $('#sStages').innerHTML=rows([['Крок'],['Закрито','n'],['Сер. днів','n'],['Від отримання','n'],['Зараз','n'],['Найдовше','n'],['«Ще ні»','n']],sr.map(x=>`<tr class="${x===worst?'hot':''}"><td>${x.s[1]}</td><td class="n">${x.n}</td><td class="n">${r1(x.a)}</td><td class="n">${r1(x.fr)}</td><td class="n">${x.now}</td><td class="n">${x.max==null?'—':dw(x.max)}</td><td class="n">${x.miss}</td></tr>`));
+  $('#sStages').innerHTML=rows([['Крок'],['Закрито','n'],['Сер. днів','n'],['Від отримання','n'],['Зараз','n'],['Найдовше','n'],['Приміток','n']],sr.map(x=>`<tr class="${x===worst?'hot':''}"><td>${x.s[1]}</td><td class="n">${x.n}</td><td class="n">${r1(x.a)}</td><td class="n">${r1(x.fr)}</td><td class="n">${x.now}</td><td class="n">${x.max==null?'—':dw(x.max)}</td><td class="n">${x.miss}</td></tr>`));
   $('#sLead').textContent=lead.length?`Від заявки до відправки клієнту в середньому ${dw(avg(lead))} (${lead.length} заявок). «Сер. днів» — від попереднього кроку, «Від отримання» — від дня, коли виріб прийшов.`:'«Сер. днів» — від попереднього кроку, «Від отримання» — від дня, коли виріб прийшов у майстерню.';
-  $('#sGap').textContent='«Ще ні» — скільки разів відповідальний відповів, що крок ще не зроблено.';
-  {const q=[],w=[];for(const o of orders)for(const k of ['m1','m2']){const tk=(o.took||{})[k];if(!tk)continue;const a=span(prevDone(o,k),tk);if(a!=null)q.push(a);const d=doneOf(o,k);if(d){const b=span(tk,d);if(b!=null)w.push(b)}}
+  $('#sGap').textContent='«Приміток» — скільки разів пояснювали, чому крок затримується (разом зі старими «ще ні»).';
+  {const q=[],w=[];for(const o of orders)for(const k of ['m1','m2','m3']){const tk=(o.took||{})[k];if(!tk)continue;const a=span(prevDone(o,k),tk);if(a!=null)q.push(a);const d=doneOf(o,k);if(d){const b=span(tk,d);if(b!=null)w.push(b)}}
    $('#sMast').textContent=q.length?`Майстер: виріб чекає, поки візьмуть у роботу, у середньому ${r1(avg(q))} дн.; робота від «взяв» до «віддав» — ${w.length?r1(avg(w))+' дн.':'ще немає закритих'} (${w.length} шт.).`:'Майстер: дані «взяв / віддав» з’являться, щойно майстер почне відмічати.'}
   $('#sHead').textContent=worst?`Найдовше триває крок «${worst.s[1].toLowerCase()}» — у середньому ${dw(worst.a)}`:'Аналітика майстерні';
   const mans=[...new Set([...members.filter(m=>(m.roles||[]).includes('manager')).map(m=>m.name),...orders.map(mgr)])];
@@ -637,10 +651,10 @@ function renderStats(){
   const wm={},P=n=>wm[n||'']??={now:0,open:0,late:0,miss:0,rej:0,d:[]};
   for(const n of team())P(n);
   for(const x of all){const p=P(x.owner);p.now++;if(!x.answered)p.open++;if(x.late||x.overdue)p.late++}
-  for(const o of orders)for(const s of ALL){const k=s[0],p=P(ownerOf(o,s));p.miss+=(o.misses||{})[k]||0;p.rej+=(o.rej||{})[k]||0;const d=doneOf(o,k);if(!d||!stepOn(o,s))continue;const v=k==='design'?span(o.date,d):span(prevDone(o,k),d);if(v!=null)p.d.push(v)}
+  for(const o of orders)for(const s of ALL){const k=s[0],p=P(ownerOf(o,s));p.miss+=((o.misses||{})[k]||0)+notesOf(o,k).length;p.rej+=(o.rej||{})[k]||0;const d=doneOf(o,k);if(!d||!stepOn(o,s))continue;const v=k==='design'?span(o.date,d):span(prevDone(o,k),d);if(v!=null)p.d.push(v)}
   const wr=Object.entries(wm).filter(([w,x])=>w||x.now).sort((a,b)=>b[1].late-a[1].late||b[1].open-a[1].open);
   const worstW=wr.find(([w,x])=>x.late>0);
-  $('#sWho').innerHTML=wr.length?rows([['Людина'],['Задач','n'],['Не відмічено','n'],['Прострочено','n'],['«Ще ні»','n'],['Не підтверджено','n'],['Сер. днів на кроці','n']],wr.map(([w,x])=>`<tr class="${worstW&&worstW[0]===w?'hot':''}"><td>${esc(w||'Не призначено')}</td><td class="n">${x.now}</td><td class="n">${x.open}</td><td class="n">${x.late}</td><td class="n">${x.miss}</td><td class="n">${x.rej}</td><td class="n">${r1(avg(x.d))}</td></tr>`)):'<tbody><tr><td class="mute">Додайте людей у «Команда» і позначте, хто за що відповідає.</td></tr></tbody>';
+  $('#sWho').innerHTML=wr.length?rows([['Людина'],['Задач','n'],['Не відмічено','n'],['Прострочено','n'],['Приміток','n'],['Не підтверджено','n'],['Сер. днів на кроці','n']],wr.map(([w,x])=>`<tr class="${worstW&&worstW[0]===w?'hot':''}"><td>${esc(w||'Не призначено')}</td><td class="n">${x.now}</td><td class="n">${x.open}</td><td class="n">${x.late}</td><td class="n">${x.miss}</td><td class="n">${x.rej}</td><td class="n">${r1(avg(x.d))}</td></tr>`)):'<tbody><tr><td class="mute">Додайте людей у «Команда» і позначте, хто за що відповідає.</td></tr></tbody>';
   const sv=SERV.map(s=>{const a=live.filter(o=>tags(o).includes(s[0]));return{n:s[0],c:a.length,s:a.reduce((x,o)=>x+(+o.amount||0),0)}}).sort((a,b)=>b.c-a.c),sm=Math.max(1,...sv.map(x=>x.c));
   $('#sServ').innerHTML=sv.map(x=>`<div class="bar"><span>${x.n}</span><i style="width:${x.c/sm*100}%"></i><em>${x.c} · ${money(x.s)}</em></div>`).join('');
 }
@@ -652,7 +666,7 @@ function renderAll(){
   renderBoard();renderList();renderStats();renderMine();renderBanner();
 }
 /* ---------- quick answers ---------- */
-async function answer(id,k,yes){if(ro())return;const o=orders.find(x=>x.id===id);if(!o||!db)return;const t=today(),u={['ans.'+k]:t,upd:new Date().toISOString()};
+async function answer(id,k,yes){if(ro())return;const o=orders.find(x=>x.id===id);if(!o||!db)return;if(yes&&k==='laser'&&!designOk(o))return toast('Спершу клієнт має затвердити дизайн');const t=today(),u={['ans.'+k]:t,upd:new Date().toISOString()};
   if(yes&&k==='invoice'){const inp=document.querySelector(`[data-amt="${CSS.escape(id)}"]`),a=inp?+inp.value:+o.amount;if(!(a>0)){toast('Спершу вкажіть суму рахунку');inp&&inp.focus();return}u.amount=a}
   if(yes){u['done.'+k]=t;u['doneBy.'+k]=userEmail;if(canManage()){u['conf.'+k]=true;if(k==='back')u.status='done'}}
   else if((o.lastNo||{})[k]!==t){u['misses.'+k]=((o.misses||{})[k]||0)+1;u['lastNo.'+k]=t}
@@ -668,6 +682,19 @@ async function confirmStep(id,k,ok,why){if(ro())return;const o=orders.find(x=>x.
   try{await updateDoc(oref(id),u);toast(ok?(isM(k)?'Прийнято':'Підтверджено'):'Повернуто — виконавцю прийде сповіщення');if(!ok)fnCall({op:'rejected',id,k}).catch(()=>{})}catch(e){toast(permMsg(e))}}
 /* Master: take an item, tick checklist items, comment, flag a problem. */
 async function mUpd(id,u,msg){if(ro())return false;try{await updateDoc(oref(id),{...u,upd:new Date().toISOString()});if(msg)toast(msg);return true}catch(e){toast(permMsg(e));return false}}
+async function addNote(id,k,t){const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  return mUpd(id,{['cm.'+cid]:{at:new Date().toISOString(),by:userEmail,t:String(t).slice(0,300),k,p:false}},'Примітку додано')}
+/* Take back the last marked step. Managers log it in the history; others leave a note (they cannot write the history). */
+async function undoStep(id,k){if(ro())return;const o=orders.find(x=>x.id===id);if(!o||!canUndo(o,k))return toast('Цей крок уже не можна скасувати');
+  const u={['done.'+k]:deleteField(),['doneBy.'+k]:deleteField(),['ans.'+k]:deleteField()};
+  if(canManage()){u['conf.'+k]=deleteField();u.hist=arrayUnion(logE('Скасував(ла) крок: '+SK[k][1]));if(k==='back'&&o.status==='done')u.status='active'}
+  else{const cid='c'+Date.now().toString(36);u['cm.'+cid]={at:new Date().toISOString(),by:userEmail,t:'Скасував(ла) крок «'+SK[k][1]+'»',k,p:false,sys:true}}
+  await mUpd(id,u,'Скасовано: '+SK[k][1])}
+/* A step button pressed in the order card: same as "Так" in Мої. Invoice takes the amount typed in the card. */
+async function actStep(id,k){const o=orders.find(x=>x.id===id);if(!o)return;
+  if(k==='invoice'&&!(+o.amount>0)){const v=+$('#f-amount').value;if(!(v>0)){toast('Спершу вкажіть суму рахунку внизу');$('#f-amount').focus();return}if(!await mUpd(id,{amount:v}))return;o.amount=v}
+  if(k==='laser'&&!designOk(o))return toast('Спершу клієнт має затвердити дизайн');
+  return answer(id,k,true)}
 async function addCm(id,k,prob){const inp=document.querySelector(`[data-cmi="${CSS.escape(id+'|'+k)}"]`),t=(inp&&inp.value||'').trim();
   if(!t){toast(prob?'Опишіть проблему в полі коментаря':'Напишіть коментар');inp&&inp.focus();return}
   const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -681,12 +708,20 @@ function contactLinks(c){
   return out.join('');
 }
 function drawRoute(){
-  const o=draft,c=current({...o,status:'active'});
-  $('#f-route').innerHTML=ALL.map(s=>{const k=s[0],on=stepOn(o,s),d=doneOf(o,k),isCur=on&&!d&&(k==='design'||(c&&c[0]===k));
-    const right=d?`<span class="go ok">✓ ${fd(d)}${(o.doneBy||{})[k]?` <small>· ${esc(nameBy((o.doneBy||{})[k]))}</small>`:''}${isPending(o,k)?' · чекає підтвердження':''}</span>`:!on?'<span class="go ok">не потрібно</span>':isCur?`<button class="go" type="button" data-go="${k}">Так — ${esc(s[3].toLowerCase())}</button>`:'<span class="go ok">далі</span>';
-    const owner=s[4]==='manager'?'':`<label>Відповідальний<select class="in" id="w-${k}">${sel(team(),(o.who||{})[k],roleOwner(s[4])?'Авто: '+roleOwner(s[4]):'Не вказано')}</select></label>`;
-    const mp=isM(k)&&on?masterPlan(o)[k]||[]:null,mc=mp?mp.filter(i=>chkOf(o,k)[i]).length:0;
-    return `<div class="stg ${on?'':'off'} ${isCur?'cur':''}"><b>${s[1]}${s[4]==='manager'?' <small class="mute">(менеджер)</small>':''}${mp?` <small class="mute">${mc}/${mp.length}${(o.took||{})[k]?' · взяв '+fd(o.took[k]):''}</small>`:''}</b>${right}<div class="st-d"><label>Дата<input class="in" type="date" id="d-${k}" value="${esc(d)}"></label><label>Термін<input class="in" type="date" id="u-${k}" value="${esc((o.due||{})[k]||'')}"></label>${owner}<label class="chk"><input type="checkbox" id="s-${k}" ${on?'':'checked'}> Не потрібно</label></div></div>`}).join('');
+  const live=edit&&orders.find(x=>x.id===edit.id),o=live?{...live,service:draft.service,desc:draft.desc,skip:draft.skip,via:draft.via}:draft,c=current({...o,status:'active'}),mp=masterPlan(o);
+  const mine=s=>canManage()||ownerOf(o,s)===((myMember()||{}).name||me);
+  $('#f-route').innerHTML=ALL.filter(s=>stepOn(o,s)).map(s=>{const k=s[0],d=doneOf(o,k),isCur=!d&&(k==='design'||(c&&c[0]===k));
+    const items=isM(k)?mp[k]||[]:null,ck=items?chkOf(o,k):{};
+    const ops=items&&items.length?`<div class="ops">${items.map(i=>ck[i]?`<s>${esc(MI[i])}</s> <b>✓${fd(ck[i])}</b>`:esc(MI[i])).join(' · ')}</div>`:'';
+    const lock=k==='laser'&&!designOk(o)&&!d;
+    let right;
+    if(d)right=`<span class="acts"><span class="go ok">✓ ${fd(d)}${(o.doneBy||{})[k]?` <small>· ${esc(nameBy((o.doneBy||{})[k]))}</small>`:''}${isPending(o,k)?' · чекає підтвердження':''}</span>${live&&canUndo(o,k)?`<button class="undo" type="button" data-undo="${esc(live.id)}|${k}">↩ Скасувати</button>`:''}</span>`;
+    else if(!isCur)right='<span class="go ok">далі</span>';
+    else if(!live)right='<span class="go ok">після збереження</span>';
+    else if(lock)right='<span class="go ok">чекає затвердження дизайну</span>';
+    else if(isM(k))right=`<span class="go ok">${(o.took||{})[k]?'у роботі з '+fd(o.took[k]):'чекає майстра'} · ${items.filter(i=>ck[i]).length}/${items.length}</span>`;
+    else right=mine(s)?`<button class="go" type="button" data-act="${esc(live.id)}|${k}">Так — ${esc(s[3].toLowerCase())}</button>`:`<span class="go ok">чекає: ${esc(ownerOf(o,s)||'не призначено')}</span>`;
+    return `<div class="stg ${isCur?'cur':''}"><b>${s[1]}${s[4]==='manager'?' <small class="mute">(менеджер)</small>':''}</b>${right}${ops}</div>`}).join('')||'<p class="note">Позначте послуги — маршрут складеться сам.</p>';
 }
 const VIA_STEPS=['letter','letterSent','shipped'];
 const viaOf=o=>o.via||(VIA_STEPS.every(k=>(o.skip||{})[k]===true)?'shop':'letter');
@@ -702,12 +737,8 @@ function readForm(){
   const v=id=>$(id).value.trim();
   Object.assign(draft,{date:v('#f-date')||today(),amount:v('#f-amount')?+v('#f-amount'):null,client:v('#f-client'),contact:v('#f-contact'),model:v('#f-model'),manager:v('#f-manager'),desc:v('#f-desc'),notes:v('#f-notes'),statusNote:v('#f-notes').split('\n')[0].slice(0,120)});
   readServ();
-  const done={},due={},who={},skip={...(draft.skip||{})};
-  for(const s of ALL){const k=s[0];if($('#d-'+k).value)done[k]=$('#d-'+k).value;if($('#u-'+k).value)due[k]=$('#u-'+k).value;const w=$('#w-'+k);if(w&&w.value)who[k]=w.value}
-  const conf={...(draft.conf||{})};for(const k in done)if(done[k]!==(draft.done||{})[k])conf[k]=true;
-  Object.assign(draft,{done,due,who,skip,conf});
 }
-const FL={date:'дата заявки',client:'клієнт',contact:'контакт',model:'модель',manager:'менеджер',service:'послуги',desc:'опис',via:'як отримуємо',status:'статус',notes:'коментар',amount:'сума',done:'дати кроків',due:'терміни',who:'відповідальні',skip:'маршрут'};
+const FL={date:'дата заявки',client:'клієнт',contact:'контакт',model:'модель',manager:'менеджер',service:'послуги',desc:'опис',via:'як отримуємо',status:'статус',notes:'коментар',amount:'сума'};
 const same=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
 function diffFields(a,b){const out=[];for(const k in FL){const x=k==='done'||k==='due'||k==='who'||k==='skip'?Object.fromEntries(Object.entries(a[k]||{}).filter(([,v])=>v!==''&&v!=null)):a[k],y=k==='done'||k==='due'||k==='who'||k==='skip'?Object.fromEntries(Object.entries(b[k]||{}).filter(([,v])=>v!==''&&v!=null)):b[k];
   if(k==='amount'?(+x||0)!==(+y||0):!same(k==='done'||k==='due'||k==='who'||k==='skip'?Object.entries(x).sort():x,k==='done'||k==='due'||k==='who'||k==='skip'?Object.entries(y).sort():y))out.push(k==='status'?'статус → '+((ST[b.status]||[b.status])[0]):k==='manager'?'менеджер → '+(b.manager||'авто'):FL[k])}
@@ -741,6 +772,7 @@ function openOrder(o){
   $('#sheet').hidden=false;document.body.style.overflow='hidden';
   if(!o)setTimeout(()=>$('#f-client').focus(),50);
 }
+function liveCard(){if(!$('#sheet').hidden&&edit){const o=orders.find(x=>x.id===edit.id);if(o){edit={...edit,done:o.done,doneBy:o.doneBy,conf:o.conf,chk:o.chk,took:o.took,cm:o.cm,hist:o.hist};drawRoute();drawCms(o);drawHist(o)}}}
 function closeSheets(){$('#sheet').hidden=true;$('#teamSheet').hidden=true;$('#pvSheet').hidden=true;document.body.style.overflow='';edit=null}
 function setStatus(k){if(draft.status!==k){draft.status=k;draft.statusAt=today()}drawStatus()}
 $('#sheet').addEventListener('click',e=>{
@@ -748,18 +780,14 @@ $('#sheet').addEventListener('click',e=>{
   const st=e.target.closest('[data-st]');if(st)return setStatus(st.dataset.st);
   const vi=e.target.closest('[data-via]');if(vi)return setVia(vi.dataset.via);
   const sv=e.target.closest('[data-sv]');if(sv){sv.setAttribute('aria-pressed',sv.getAttribute('aria-pressed')!=='true');readForm();drawRoute();return}
-  const go=e.target.closest('[data-go]');if(go){readForm();if(go.dataset.go==='invoice'&&!(+draft.amount>0)){toast('Спершу вкажіть суму рахунку внизу');$('#f-amount').focus();return}draft.done[go.dataset.go]=today();if(go.dataset.go==='back')setStatus('done');drawRoute();return}
 });
-$('#sheet').addEventListener('change',e=>{if(e.target.matches('#f-route input[type=checkbox]')){readForm();drawRoute()}});
 $('#f-contact').addEventListener('input',e=>$('#f-links').innerHTML=contactLinks(e.target.value));
-$('#f-route').addEventListener('change',e=>{const c=e.target.closest('input[type=checkbox][id^="s-"]');if(!c)return;readForm();const k=c.id.slice(2),need=needs(draft,SK[k]);
-  if(c.checked===!need)delete draft.skip[k];else draft.skip[k]=c.checked;drawRoute()});
 let descT=0;$('#f-desc').addEventListener('input',()=>{clearTimeout(descT);descT=setTimeout(()=>{if($('#sheet').hidden)return;readForm();drawServ();drawRoute()},400)});
 $('#frm').addEventListener('submit',async e=>{
   e.preventDefault();if(ro())return;if(!db)return toast('Немає зв’язку з базою');
   readForm();
   if(draft.done.back&&draft.status==='active')draft.status='done';
-  draft.upd=new Date().toISOString();draft.v=2;
+  draft.upd=new Date().toISOString();draft.v=4;
   const isNew=!draft.id,id=draft.id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const body={...draft};delete body.id;delete body._autoRecv;
   if(isNew){body.createdBy=userEmail;body.createdAt=draft.upd;
@@ -768,7 +796,8 @@ $('#frm').addEventListener('submit',async e=>{
   else{if(edit&&edit.intake==='wait'&&body.manager){body.intake='ok';body.acceptedBy=userEmail;body.acceptedAt=draft.upd}
     const ch=edit?diffFields(edit,body):[];body.hist=[...((edit&&edit.hist)||[]),...(ch.length?[{at:draft.upd,by:userEmail,f:ch}]:[])].slice(-80)}
   const btn=e.submitter||$('.save');btn.disabled=true;
-  try{await setDoc(oref(id),body);toast(isNew&&body.intake==='wait'?'Заявку створено — менеджери отримають її в роботу':'Збережено');closeSheets();
+  const CARD=['date','client','contact','model','manager','service','desc','via','skip','status','statusAt','notes','statusNote','amount','upd','v','hist','intake','acceptedBy','acceptedAt'];
+  try{if(isNew)await setDoc(oref(id),body);else await updateDoc(oref(id),Object.fromEntries(CARD.filter(k=>k in body).map(k=>[k,body[k]??null])));toast(isNew&&body.intake==='wait'?'Заявку створено — менеджери отримають її в роботу':'Збережено');closeSheets();
     if(isNew&&body.intake==='wait')fnCall({op:'neworder',id}).catch(()=>{})}catch(err){toast(permMsg(err))}
   btn.disabled=false;
 });
@@ -803,6 +832,11 @@ document.addEventListener('click',e=>{
   const tk2=e.target.closest('[data-took]');if(tk2)return mUpd(tk2.dataset.took,{['took.'+tk2.dataset.k]:today()},'Взято в роботу');
   const gv=e.target.closest('[data-give]');if(gv){if(+gv.dataset.left&&!gv.dataset.sure){gv.dataset.sure=1;gv.textContent=`Не відмічено пунктів: ${gv.dataset.left}. Все одно віддати?`;return}return answer(gv.dataset.give,gv.dataset.k,true)}
   const cmb=e.target.closest('[data-cm],[data-cmp]');if(cmb){const[id,k]=(cmb.dataset.cm||cmb.dataset.cmp).split('|');return addCm(id,k,!!cmb.dataset.cmp)}
+  const nt=e.target.closest('[data-note]');if(nt){const bx=document.querySelector(`[data-notebox="${CSS.escape(nt.dataset.note)}"]`);if(bx){bx.hidden=false;const i=bx.querySelector('input');i&&i.focus()}return}
+  const qk=e.target.closest('[data-quick]');if(qk){const[id,k,w]=qk.dataset.quick.split('|');return addNote(id,k,w)}
+  const ut=e.target.closest('[data-untake]');if(ut)return mUpd(ut.dataset.untake,{['took.'+ut.dataset.k]:deleteField()},'Скасовано: не взяв у роботу');
+  const ud=e.target.closest('[data-undo]');if(ud){if(!ud.dataset.sure){ud.dataset.sure=1;ud.textContent='Точно скасувати?';return}const[id,k]=ud.dataset.undo.split('|');return undoStep(id,k)}
+  const ac=e.target.closest('[data-act]');if(ac){const[id,k]=ac.dataset.act.split('|');return actStep(id,k)}
   const w=e.target.closest('[data-why]');if(w){if(ro())return;updateDoc(oref(w.dataset.why),{['why.'+w.dataset.k]:w.dataset.w}).catch(err=>toast(permMsg(err)));return}
   const c=e.target.closest('.card');if(c){const o=orders.find(x=>x.id===c.dataset.id);if(o)openOrder(o);return}
   const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;renderList();return}
@@ -901,7 +935,7 @@ function startData(){
   const timer=setTimeout(()=>{sync.textContent='База поки недоступна — перевірте інтернет'},10000);
   unsubs.push(onSnapshot(collection(fs,'orders'),q=>{clearTimeout(timer);$('#gate').hidden=true;drawInst();
     orders=q.docs.map(d=>({...d.data(),id:d.id}));
-    sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();applyPendingYes();if(!drawPush.done){drawPush.done=1;drawPush()}
+    sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();liveCard();applyPendingYes();if(!drawPush.done){drawPush.done=1;drawPush()}
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
   unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[],sees:Array.isArray(m.sees)?m.sees.map(String):[]})):[];
     const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(viewAs){if(members.some(m=>m.name===viewAs))me=viewAs;else{viewAs='';me=meBack||'*'}}else{if(!isOwner()){me=mine?mine.name:''}else if(!me){me=mine?mine.name:'*'}if(me){try{localStorage.setItem('sich-me',me)}catch{}}}drawAs();
@@ -963,7 +997,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261215-4';
+const BUILD='20261215-5';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
@@ -1032,18 +1066,23 @@ function migrate(o){
   return{...o,v:2,status,done,skip,due:{},ans:{},misses:{},lastNo:{},why:{},who:o.who||{}};
 }
 window.__resyncAdmins=async()=>{if(!isOwner())throw new Error('owner only');await syncAdmins([],members);return members.map(m=>[m.name,m.email,m.roles])};
-/* v3: the master's separate steps (metal, engr, ox, clean, asm) become one or two master stages with a checklist. */
-function migrate3(o){const n=JSON.parse(JSON.stringify(o)),d=n.done||{},by=n.doneBy||{},sk=n.skip||{},t=tags(n);n.done=d;n.doneBy=by;n.conf=n.conf||{};n.chk=n.chk||{};
-  const oldOn=k=>sk[k]===true?false:sk[k]===false?true:isCert(n)?false:k==='engr'?t.includes('Ручне гравіювання'):k==='ox'?t.includes('Оксидування'):true;
-  const ext=stepOn(n,SK.m2),plan=masterPlan(n),src={razb:'metal',clean1:'metal',prep:'metal',engr:'engr',prep2:'ox',ox:'ox',clean2:'clean',asm:'asm'};
-  for(const k of ['m1','m2'])for(const i of plan[k]||[]){const v=d[src[i]];if(v)(n.chk[k]??={})[i]=v}
-  const stage=(k,olds)=>{const need=olds.filter(oldOn);if(!need.length||!need.every(x=>d[x])||d[k])return;const last=need.reduce((a,x)=>d[x]>d[a]?x:a,need[0]);d[k]=d[last];if(by[last])by[last]&&(by[k]=by[last]);n.conf[k]=true};
-  if(ext){stage('m1',['metal','engr']);stage('m2',['ox','clean','asm'])}else stage('m1',['metal','engr','ox','clean','asm']);
-  n.v=3;return n}
-window.__migrateV3=async(dry=true)=>{if(!isOwner())throw new Error('owner only');const todo=orders.filter(o=>(o.v||0)<3);const out=todo.map(migrate3);
-  const sum={orders:todo.length,m1:out.filter(o=>o.done.m1).length,m2:out.filter(o=>o.done.m2).length,withChk:out.filter(o=>Object.keys(o.chk).length).length,
-    nowAtMaster:out.filter(o=>{const c=current(o);return c&&isM(c[0])}).map(o=>o.n)};
-  if(dry)return sum;let n=0;for(let i=0;i<out.length;i+=400){const bt=writeBatch(fs);for(const o of out.slice(i,i+400)){const {id,...b}=o;bt.set(oref(id),b);n++}await bt.commit()}return{...sum,written:n}};
+/* v4: the master's separate steps (metal, engr, ox, clean, asm) become master passes with a checklist; "coat" becomes Cerakote / gold. Dates are carried over, nothing is invented. */
+function migrate4(o){const n=JSON.parse(JSON.stringify(o)),d=n.done||{},by=n.doneBy||{};n.done=d;n.doneBy=by;n.conf=n.conf||{};n.chk=n.chk||{};
+  const t=tags(n),P=masterPlan(n),src={razb:'metal',clean1:'metal',prep:'metal',engr:'engr',prep2:'ox',ox:'ox',cleanA:'clean',asm:'asm',cleanZ:'clean'};
+  const fin=!!d.asm||n.status==='done';
+  for(const k of ['m1','m2','m3'])for(const i of P[k]){const v=d[src[i]];if(v)(n.chk[k]??={})[i]=v}
+  const put=(k,v,from)=>{if(!d[k]&&v){d[k]=v;if(from&&by[from])by[k]=by[from];n.conf[k]=true}};
+  if(t.includes('Фарбування'))put('cera',d.coat||(fin?d.asm||d.back:''),'coat');
+  if(t.includes('Золочення'))put('gold',d.coat||(fin?d.asm||d.back:''),'coat');
+  for(const k of ['m1','m2','m3']){const it=P[k];if(!it.length||!stepOn(n,SK[k]))continue;const ds=it.map(i=>(n.chk[k]||{})[i]);
+    if(ds.every(Boolean))put(k,ds.sort().pop(),it.includes('asm')?'asm':'metal');else if(fin)put(k,d.asm||d.back,'asm')}
+  /* A later step is already done (e.g. Cerakote came back): the master pass before it obviously happened too. */
+  for(const k of ['m1','m2','m3']){if(d[k]||!stepOn(n,SK[k]))continue;const i=STEPS.indexOf(SK[k]),later=STEPS.slice(i+1).filter(s=>stepOn(n,s)&&d[s[0]]).map(s=>d[s[0]]).sort();if(later.length)put(k,later[0])}
+  n.v=4;return n}
+window.__migrateV4=async(dry=true)=>{if(!isOwner())throw new Error('owner only');const todo=orders.filter(o=>(o.v||0)<4);const out=todo.map(migrate4);
+  const sum={orders:todo.length,m1:out.filter(o=>o.done.m1).length,m2:out.filter(o=>o.done.m2).length,m3:out.filter(o=>o.done.m3).length,cera:out.filter(o=>o.done.cera).length,gold:out.filter(o=>o.done.gold).length,
+    atMaster:out.filter(o=>o.status==='active'&&(current(o)||[])[0]&&isM(current(o)[0])).map(o=>o.n),activeNow:out.filter(o=>o.status==='active').map(o=>o.n+':'+((current(o)||['—'])[0]))};
+  if(dry)return sum;let w=0;for(let i=0;i<out.length;i+=400){const bt=writeBatch(fs);for(const o of out.slice(i,i+400)){const {id,...b}=o;bt.set(oref(id),b);w++}await bt.commit()}return{...sum,written:w}};
 window.__migrateV2=async()=>{if(!isOwner())throw new Error('owner only');const todo=orders.filter(o=>o.v!==2);let n=0;
   for(let i=0;i<todo.length;i+=400){const bt=writeBatch(fs);for(const o of todo.slice(i,i+400)){const {id,...b}=migrate(o);bt.set(oref(id),b);n++}await bt.commit()}
   const c={};for(const o of orders.map(o=>o.v===2?o:migrate(o)))c[o.status]=(c[o.status]||0)+1;return{migrated:n,status:c}};
