@@ -997,7 +997,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261215-5';
+const BUILD='20261215-6';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
@@ -1068,6 +1068,7 @@ function migrate(o){
 window.__resyncAdmins=async()=>{if(!isOwner())throw new Error('owner only');await syncAdmins([],members);return members.map(m=>[m.name,m.email,m.roles])};
 /* v4: the master's separate steps (metal, engr, ox, clean, asm) become master passes with a checklist; "coat" becomes Cerakote / gold. Dates are carried over, nothing is invented. */
 function migrate4(o){const n=JSON.parse(JSON.stringify(o)),d=n.done||{},by=n.doneBy||{};n.done=d;n.doneBy=by;n.conf=n.conf||{};n.chk=n.chk||{};
+  if(n.service)n.service=[...new Set(String(n.service).split(/\s*,\s*/).filter(Boolean))].join(', '); /* "Золочення" used to pile up on every save */
   const t=tags(n),P=masterPlan(n),src={razb:'metal',clean1:'metal',prep:'metal',engr:'engr',prep2:'ox',ox:'ox',cleanA:'clean',asm:'asm',cleanZ:'clean'};
   const fin=!!d.asm||n.status==='done';
   for(const k of ['m1','m2','m3'])for(const i of P[k]){const v=d[src[i]];if(v)(n.chk[k]??={})[i]=v}
