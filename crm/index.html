@@ -89,6 +89,11 @@ button{cursor:pointer}
 .nt b{font-size:14px;line-height:1.3}.nt p{margin:0;font-size:14px;line-height:1.35;color:var(--ink)}
 .nt .act{grid-column:2;display:flex;gap:8px;margin-top:4px}.nt .act span{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700;background:var(--bg)}
 .pvsend{width:100%;margin-top:14px}
+.hist{margin:18px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;line-height:1.5;color:var(--mute)}.hist b{font-weight:700;color:var(--ink)}.hist p{margin:0}
+.go small{font-weight:500;color:var(--mute)}
+.badge.wait{background:#c23b1d;color:#fff}
+.sees{margin-top:8px}.sees>span{font-size:13px;color:var(--mute);align-self:center;margin-right:2px}
+.peek{margin-bottom:10px}
 .tgbox{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--panel);font-size:14px;line-height:1.45}.tgbox a{word-break:break-all}
 .tgbox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.tgbox button,.pvst button{min-height:38px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 12px;font-weight:700;font-size:13px}
 .pvst button{margin-top:8px}
@@ -259,6 +264,7 @@ button{cursor:pointer}
     <div class="inst" id="pushBar" hidden style="margin:0 0 12px"></div>
     <div class="chips" id="mePick" role="group" aria-label="Хто я"></div>
     <p class="ashint" id="asHint" hidden></p>
+    <div class="chips peek" id="peekPick" role="group" aria-label="Чиї задачі" hidden></div>
     <div class="kpis mystats" id="myStats" hidden></div>
     <div class="tasks" id="mine"></div>
   </div>
@@ -380,6 +386,7 @@ textarea.in{min-height:84px;resize:vertical}
     <label class="fl">Коментар<textarea class="in" id="f-notes" placeholder="Напр.: клієнт у відрядженні до 20-го"></textarea></label>
     <div class="rt"><h3>Маршрут</h3><p class="note">Кроки, яких немає в замовленні, вимикаються самі за послугами; можна змінити вручну. Дату можна виправити.</p><div id="f-route"></div></div>
     <label class="fl">Сума рахунку, ₴<input class="in" id="f-amount" type="number" inputmode="numeric" min="0" step="50" placeholder="Коли виріб готовий — перед рахунком"></label>
+    <div class="hist" id="f-hist"></div>
     <div class="foot"><button class="del" id="del" type="button">Видалити</button><button class="save" type="submit">Зберегти</button></div>
   </form>
 </div></div>
@@ -400,7 +407,7 @@ textarea.in{min-height:84px;resize:vertical}
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getMessaging,getToken,isSupported} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
-import {initializeFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,deleteField,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,deleteField,getDocs,arrayUnion} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 const FB_CONFIG={apiKey:"AIzaSyDCyGdQPvHcw0GCtbgtE-0LRKi1k-QkstM",authDomain:"maysternia-sich.firebaseapp.com",projectId:"maysternia-sich",storageBucket:"maysternia-sich.firebasestorage.app",messagingSenderId:"368534384114",appId:"1:368534384114:web:1a0d5285bebc70de13cf6b"};
 const OWNER='csp.pershiy@gmail.com';
@@ -414,8 +421,12 @@ const isOwner=()=>realOwner()&&!viewAs;
 const myMember=()=>viewAs?members.find(m=>m.name===viewAs):members.find(m=>(m.email||'').toLowerCase()===userEmail);
 const FN_URL='https://europe-central2-maysternia-sich.cloudfunctions.net/crm-morning';
 const canManage=()=>isOwner()||((myMember()||{}).roles||[]).includes('manager');
+const canCreate=()=>canManage()||((myMember()||{}).roles||[]).includes('create');
+/* People whose tasks this member also sees (e.g. an intern and her mentor). */
+const mySees=()=>((myMember()||{}).sees||[]).filter(n=>n!==me&&members.some(m=>m.name===n));
+let peek='';
 /* Owner sees everything; managers: orders + own tasks; masters: own tasks only. */
-const allowedViews=()=>isOwner()?['zayavky','moi','etapy','analityka']:canManage()?['zayavky','moi']:['moi'];
+const allowedViews=()=>isOwner()?['zayavky','moi','etapy','analityka']:(canManage()||canCreate()||mySees().length)?['zayavky','moi']:['moi'];
 const ROLE_STEPS={ship:['received','back'],docs:['letter'],design:['design'],metal:['metal'],laser:['laser'],engr:['engr'],ox:['ox'],coat:['coat'],clean:['clean'],asm:['asm'],manager:['letterSent','shipped','received','invoice','paid','back']};
 const nameBy=e=>(members.find(m=>(m.email||'').toLowerCase()===e)||{}).name||e||'';
 const $=s=>document.querySelector(s);
@@ -424,7 +435,7 @@ try{me=localStorage.getItem('sich-me')||''}catch{}
 
 /* ---------- model ---------- */
 const ST={active:['Активна','#d2562b'],pause:['Пауза','#737a85'],done:['Виконана','#2e8f57'],cancel:['Скасована','#9a9ea5']};
-const ROLES=[['manager','Менеджер (клієнти)'],['design','Дизайн'],['docs','Листи'],['metal','Підготовка металу'],['laser','Лазерне гравіювання'],['engr','Ручне гравіювання'],['ox','Оксидування'],['coat','Покриття / золото'],['clean','Чистка'],['asm','Збірка'],['ship','Прийом / відправка зброї']];
+const ROLES=[['manager','Менеджер (клієнти)'],['design','Дизайн'],['docs','Листи'],['metal','Підготовка металу'],['laser','Лазерне гравіювання'],['engr','Ручне гравіювання'],['ox','Оксидування'],['coat','Покриття / золото'],['clean','Чистка'],['asm','Збірка'],['ship','Прийом / відправка зброї'],['create','Створює заявки'],['intake','Приймає нові заявки']];
 // [key, title, daily question, yes-label, role, norm days, needs service tag]
 const STEPS=[
  ['letter','Лист готовий','Лист для клієнта готовий?','Готовий','docs',2],
@@ -461,7 +472,13 @@ const tags=o=>SERV.filter(s=>s[1].test((o.service||'')+' '+(o.desc||''))).map(s=
 const isCert=o=>{const t=tags(o);return t.length===1&&t[0]==='Сертифікат'};
 const team=()=>members.map(m=>m.name);
 const roleOwner=k=>(members.find(m=>(m.roles||[]).includes(k))||{}).name||'';
-const mgr=o=>o.manager||roleOwner('manager');
+const mgr=o=>o.intake==='wait'?'':(o.manager||roleOwner('manager'));
+const intakers=()=>{const a=members.filter(m=>(m.roles||[]).includes('intake'));return a.length?a:members.filter(m=>(m.roles||[]).includes('manager'))};
+const waiting=()=>orders.filter(o=>o.intake==='wait'&&o.status!=='cancel');
+const iTake=()=>isOwner()||intakers().some(m=>m.name===me);
+const pad2=n=>String(n).padStart(2,'0');
+const fdt=iso=>{if(!iso)return'';const d=new Date(iso);return isNaN(d)?'':pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())};
+const logE=a=>({at:new Date().toISOString(),by:userEmail,a});
 function needs(o,s){if(isCert(o))return false;if(!s[6])return true;const t=tags(o);return s[6].some(x=>t.includes(x))}
 const stepOn=(o,s)=>{const v=(o.skip||{})[s[0]];return v===true?false:v===false?true:needs(o,s)};
 const doneOf=(o,k)=>(o.done||{})[k]||'';
@@ -484,7 +501,7 @@ function miniRoute(o){const c=current(o);return '<span class="mini" aria-hidden=
 function card(o,board){
   const st=ST[o.status]||ST.active,tg=tags(o),m=mainTask(o),dz=tasks(o).find(t=>t.k==='design');
   const where=m?`${m.title} · ${dw(m.d)}`:o.status==='done'?('Виконана'+(doneOf(o,'back')?' '+fd(doneOf(o,'back')):'')):o.status==='pause'?(o.statusNote||'На паузі'):fd(o.date);
-  return `<button class="card" type="button" data-id="${esc(o.id)}"><div class="r1"><span class="no">№${esc(o.n)}</span>${o.status!=='active'&&!board?`<span class="pill" style="--s:${st[1]}">${esc(st[0])}</span>`:''}${dz?'<span class="badge">дизайн ще ні</span>':''}<span class="amt">${o.amount?esc(money(o.amount)):''}</span></div>
+  return `<button class="card" type="button" data-id="${esc(o.id)}"><div class="r1"><span class="no">№${esc(o.n)}</span>${o.status!=='active'&&!board?`<span class="pill" style="--s:${st[1]}">${esc(st[0])}</span>`:''}${o.intake==='wait'?'<span class="badge wait">чекає менеджера</span>':''}${dz?'<span class="badge">дизайн ще ні</span>':''}<span class="amt">${o.amount?esc(money(o.amount)):''}</span></div>
   <div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</div>
   ${board?'':`<div class="ds">${esc(o.statusNote&&o.status==='active'?o.statusNote+' — ':'')}${esc(o.desc||o.service||'')}</div>`}
   <div class="r4"><span class="${m&&m.late?'warn':''}">${esc(board&&m?dw(m.d):where)}</span>${tg.length&&!board?`<span>${esc(tg.join(', '))}</span>`:''}${m?`<span class="${m.overdue?'warn':''}">${esc(m.owner||'нікому не призначено')}${m.due?' · до '+fd(m.due):''}</span>`:''}${miniRoute(o)}</div></button>`;
@@ -516,32 +533,38 @@ function drawMyStats(open){const b=$('#myStats');if(!me||me==='*'||me==='-'){b.h
   const R=personStats(me,open),pct=R.done?Math.round(R.ontime/R.done*100)+'%':'—';
   const K=[[R.now,'у роботі зараз'],[R.late,'довше норми / прострочено',R.late>0],[R.todo,'не відмічено сьогодні',R.todo>0],[R.done,'закрито за 30 днів'],[pct,'вчасно (у межах норми)'],[R.d.length?r1(avg(R.d)):'—','сер. днів на кроці'],[R.miss,'разів «ще ні»'],[R.rej,'повернуто менеджером',R.rej>0]];
   b.innerHTML=K.map(x=>`<div class="kpi${x[2]?' warnk':''}"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join('');b.hidden=false}
-function myTasks(){return orders.flatMap(tasks).filter(t=>me==='*'||t.owner===me||(me==='-'&&!t.owner))}
+function myTasks(){const who=peek==='*'?[me,...mySees()]:peek&&mySees().includes(peek)?[peek]:[me];return orders.flatMap(tasks).filter(t=>me==='*'||(me==='-'?!t.owner:who.includes(t.owner)))}
 function renderMine(){
   const ns=team();
   $('#mePick').hidden=!isOwner();
   {const h=$('#asHint'),m=isOwner()&&members.find(x=>x.name===me&&(x.email||'').toLowerCase()!==OWNER);h.hidden=!m;if(m)h.innerHTML=`<button type="button" data-as="${esc(m.name)}">Відкрити CRM так, як бачить ${esc(m.name)}, і перевірити сповіщення →</button>`}
   $('#mePick').innerHTML=ns.map(n=>`<button class="chip" type="button" data-me="${esc(n)}" aria-pressed="${me===n}">${esc(n)}</button>`).join('')+`<button class="chip" type="button" data-me="*" aria-pressed="${me==='*'}">Усі задачі</button><button class="chip" type="button" data-me="-" aria-pressed="${me==='-'}">Не призначені</button>`;
+  const sv=isOwner()?[]:mySees();if(!sv.includes(peek)&&peek!=='*')peek='';if(!sv.length)peek='';
+  {const pk=$('#peekPick');pk.hidden=!sv.length;if(sv.length)pk.innerHTML=[['','Мої'],...sv.map(n=>[n,n]),['*','Разом']].map(([v,t])=>`<button class="chip" type="button" data-peek="${esc(v)}" aria-pressed="${peek===v}">${esc(t)}</button>`).join('')}
   if(!me){$('#mHead').textContent='Хто ви?';$('#mine').innerHTML=`<p class="empty">${ns.length?'Оберіть себе вгорі — покажу ваші задачі.':'Спершу додайте людей у «Команда» і позначте, хто за що відповідає.'}</p>`;return}
   const a=myTasks().sort((x,y)=>(x.answered-y.answered)||(y.overdue-x.overdue)||(y.late-x.late)||y.d-x.d),open=a.filter(t=>!t.answered).length;
-  $('#mHead').textContent=(me==='*'?'Усі задачі':me==='-'?'Без відповідального':me)+(open?`: відмітити ${open} із ${a.length}`:a.length?': на сьогодні все відмічено':': задач немає');
-  const t0=today(),pend=canManage()?pendings():[];
+  $('#mHead').textContent=(me==='*'?'Усі задачі':me==='-'?'Без відповідального':peek==='*'?[me,...mySees()].join(' + '):peek||me)+(open?`: відмітити ${open} із ${a.length}`:a.length?': на сьогодні все відмічено':': задач немає');
+  const t0=today(),pend=canManage()&&!peek?pendings():[],wt=iTake()&&!peek&&me!=='-'?waiting():[];
   drawMyStats(a);
   const pendHtml=pend.length?`<h3 style="margin:6px 0 0">На підтвердження: ${pend.length}</h3>`+pend.map(p=>{const id=esc(p.o.id);return `<div class="task nod"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">${esc(p.s[1])} — ${esc(nameBy(p.by))} відмітив ${fd(p.date)}</span><span class="amt mute">№${esc(p.o.n)}</span></div><div class="cl">${esc(p.o.client||'Без імені')}${p.o.model?' · '+esc(p.o.model):''}</div></button>
     <div class="yn"><button class="yes" type="button" data-conf="${id}" data-k="${p.k}">Так, підтверджую</button><button class="no" type="button" data-rej="${id}" data-k="${p.k}">Не так</button></div>
     <div class="dueRow"><label>Виправити дату <input type="date" data-fix="${id}" data-k="${p.k}" value="${esc(p.date)}" max="${t0}"></label></div></div>`}).join('')+'<h3 style="margin:14px 0 0">Мої задачі</h3>':'';
-  $('#mine').innerHTML=pendHtml+a.map(t=>{const o=t.o,id=esc(o.id),noToday=(o.lastNo||{})[t.k]===t0;
-    return `<div class="task ${t.answered?'answered':''} ${t.overdue||t.late?'bad':t.due?'ok':'nod'}"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">${esc(t.q)}</span><span class="amt mute">№${esc(o.n)}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</div><div class="r4"><span class="${t.late?'warn':''}">чекає ${esc(dw(t.d))} (норма ${dw(t.s[5])})</span>${t.misses?`<span>«ще ні» ×${t.misses}</span>`:''}${t.why?`<span>${esc(t.why)}</span>`:''}${me==='*'?`<span>${esc(t.owner||'не призначено')}</span>`:''}${t.answered?'<b>сьогодні відмічено</b>':''}</div></button>
+  const wtHtml=wt.length?`<h3 style="margin:6px 0 0">Нові заявки — прийміть у роботу: ${wt.length}</h3>`+wt.map(o=>{const id=esc(o.id);return `<div class="task bad"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">№${esc(o.n)} · ${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</span></div><div class="cl">${esc(o.desc||o.service||'')}</div><div class="r4"><span>створив ${esc(nameBy(o.createdBy))} ${esc(fdt(o.createdAt))}</span></div></button>
+    <div class="yn"><button class="yes" type="button" data-take="${id}">Беру в роботу</button></div></div>`}).join('')+(!pend.length&&a.length?'<h3 style="margin:14px 0 0">Мої задачі</h3>':''):'';
+  const other=t=>peek&&t.owner!==me;
+  $('#mine').innerHTML=wtHtml+pendHtml+a.map(t=>{const o=t.o,id=esc(o.id),noToday=(o.lastNo||{})[t.k]===t0;
+    return `<div class="task ${t.answered?'answered':''} ${t.overdue||t.late?'bad':t.due?'ok':'nod'}"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">${esc(t.q)}</span><span class="amt mute">№${esc(o.n)}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}</div><div class="r4"><span class="${t.late?'warn':''}">чекає ${esc(dw(t.d))} (норма ${dw(t.s[5])})</span>${t.misses?`<span>«ще ні» ×${t.misses}</span>`:''}${t.why?`<span>${esc(t.why)}</span>`:''}${me==='*'||peek?`<span>${esc(t.owner||'не призначено')}</span>`:''}${t.answered?'<b>сьогодні відмічено</b>':''}</div></button>
     ${t.k==='invoice'?`<div class="dueRow"><label>Сума рахунку, ₴ <input type="number" inputmode="numeric" min="0" step="50" data-amt="${id}" value="${esc(o.amount||'')}" placeholder="0"></label></div>`:''}
-    <div class="yn"><button class="yes" type="button" data-yes="${id}" data-k="${t.k}">Так — ${esc(t.yes.toLowerCase())}</button><button class="no" type="button" data-no="${id}" data-k="${t.k}">Ще ні</button></div>
+    ${other(t)&&!canManage()?'':`<div class="yn"><button class="yes" type="button" data-yes="${id}" data-k="${t.k}">Так — ${esc(t.yes.toLowerCase())}</button><button class="no" type="button" data-no="${id}" data-k="${t.k}">Ще ні</button></div>`}
     ${noToday?`<div class="whys">${WHYS.map(w=>`<button type="button" data-why="${id}" data-k="${t.k}" data-w="${esc(w)}" aria-pressed="${t.why===w}">${esc(w)}</button>`).join('')}</div>`:''}
-    ${canManage()?`<div class="dueRow"><label>Термін <input type="date" data-due="${id}" data-k="${t.k}" value="${esc(t.due)}" min="${t0}"></label>${t.overdue?`<b class="bad">Прострочено на ${esc(dw(span(t.due,t0)))}</b>`:t.due?`<span>до ${fd(t.due)}</span>`:''}</div>`:(t.overdue?`<div class="dueRow"><b class="bad">Термін ${fd(t.due)} — прострочено</b></div>`:t.due?`<div class="dueRow"><span>Термін: до ${fd(t.due)}</span></div>`:'')}</div>`}).join('')||(pend.length?'':'<p class="empty">Задач немає.</p>');
+    ${canManage()?`<div class="dueRow"><label>Термін <input type="date" data-due="${id}" data-k="${t.k}" value="${esc(t.due)}" min="${t0}"></label>${t.overdue?`<b class="bad">Прострочено на ${esc(dw(span(t.due,t0)))}</b>`:t.due?`<span>до ${fd(t.due)}</span>`:''}</div>`:(t.overdue?`<div class="dueRow"><b class="bad">Термін ${fd(t.due)} — прострочено</b></div>`:t.due?`<div class="dueRow"><span>Термін: до ${fd(t.due)}</span></div>`:'')}</div>`}).join('')||(pend.length||wt.length?'':'<p class="empty">Задач немає.</p>');
 }
 function renderBanner(){
   const b=$('#plashka');
   if(!db){b.hidden=true;return}
   if(!me){b.className='plashka soft';b.hidden=!members.length;b.innerHTML=`<div class="wrap"><span>Оберіть себе, щоб бачити свої задачі.</span><a href="#moi">Хто я →</a></div>`;return}
-  const a=myTasks(),open=a.filter(t=>!t.answered).length,od=a.filter(t=>t.overdue).length,pc=canManage()?pendings().length:0;
+  const a=myTasks(),open=a.filter(t=>!t.answered).length,od=a.filter(t=>t.overdue).length,pc=canManage()?pendings().length:0,wc=iTake()&&me!=='-'?waiting().length:0;
+  if(wc&&location.hash!=='#moi'){b.className='plashka';b.hidden=false;b.innerHTML=`<div class="wrap"><span><b>${wc===1?'Нова заявка':'Нових заявок: '+wc}</b> — прийміть у роботу${open||od?` · ще ${open} не відмічено`:''}.</span><a href="#moi">Прийняти →</a></div>`;return}
   if(!open&&!od&&!pc||location.hash==='#moi'){b.hidden=true;return}
   b.className='plashka'+(od?'':' soft');b.hidden=false;
   const who=me==='*'?'Команда':me==='-'?'Без відповідального':esc(me)+', у тебе';
@@ -590,7 +613,7 @@ function renderStats(){
   $('#sServ').innerHTML=sv.map(x=>`<div class="bar"><span>${x.n}</span><i style="width:${x.c/sm*100}%"></i><em>${x.c} · ${money(x.s)}</em></div>`).join('');
 }
 function renderAll(){
-  $('#teamBtn').hidden=!isOwner();$('#add').hidden=!canManage()||!['','#zayavky','#etapy'].includes(location.hash);
+  $('#teamBtn').hidden=!isOwner();$('#add').hidden=!canCreate()||!['','#zayavky','#etapy'].includes(location.hash);
   const ms=[...new Set([...members.filter(m=>(m.roles||[]).includes('manager')).map(m=>m.name),...orders.map(mgr).filter(Boolean)])],cur=$('#fMan').value;
   $('#fMan').innerHTML='<option value="">Усі менеджери</option>'+ms.map(m=>`<option>${esc(m)}</option>`).join('')+'<option value="-">Без менеджера</option>';$('#fMan').value=cur;
   $('#models').innerHTML=[...new Set(orders.map(o=>(o.model||'').trim()).filter(Boolean))].sort().map(m=>`<option value="${esc(m)}">`).join('');
@@ -602,9 +625,13 @@ async function answer(id,k,yes){if(ro())return;const o=orders.find(x=>x.id===id)
   if(yes){u['done.'+k]=t;u['doneBy.'+k]=userEmail;if(canManage()){u['conf.'+k]=true;if(k==='back')u.status='done'}}
   else if((o.lastNo||{})[k]!==t){u['misses.'+k]=((o.misses||{})[k]||0)+1;u['lastNo.'+k]=t}
   try{await updateDoc(oref(id),u);toast(yes?SK[k][1]+' — '+fd(t)+(canManage()?'':' · чекає підтвердження менеджера'):'Відмічено: ще ні')}catch(e){toast(permMsg(e))}}
+async function takeOrder(id){if(ro())return;const o=orders.find(x=>x.id===id);if(!o)return;const nm=(myMember()||{}).name||me;
+  if(!canManage())return toast('Приймати заявки може менеджер — попросіть власника позначити вам «Менеджер»');
+  try{await updateDoc(oref(id),{manager:nm,intake:'ok',acceptedBy:userEmail,acceptedAt:new Date().toISOString(),upd:new Date().toISOString(),hist:arrayUnion(logE('Прийняв(ла) в роботу'))});toast(`Заявка №${o.n} — ваша`)}catch(e){toast(permMsg(e))}}
 async function confirmStep(id,k,ok){if(ro())return;const o=orders.find(x=>x.id===id);if(!o)return;const u={upd:new Date().toISOString()};
   if(ok){u['conf.'+k]=true;u['confBy.'+k]=userEmail;if(k==='back')u.status='done'}
   else{u['done.'+k]=deleteField();u['doneBy.'+k]=deleteField();u['ans.'+k]=deleteField();u['rej.'+k]=((o.rej||{})[k]||0)+1;if(k==='back'&&o.status==='done')u.status='active'}
+  u.hist=arrayUnion(logE((ok?'Підтвердив(ла): ':'Повернув(ла) виконавцю: ')+SK[k][1]));
   try{await updateDoc(oref(id),u);toast(ok?'Підтверджено':'Повернуто виконавцю')}catch(e){toast(permMsg(e))}}
 /* ---------- order sheet ---------- */
 const sel=(list,v,empty)=>`<option value="">${esc(empty)}</option>`+[...new Set([...list,v].filter(Boolean))].map(m=>`<option ${m===v?'selected':''}>${esc(m)}</option>`).join('');
@@ -617,7 +644,7 @@ function contactLinks(c){
 function drawRoute(){
   const o=draft,c=current({...o,status:'active'});
   $('#f-route').innerHTML=ALL.map(s=>{const k=s[0],on=stepOn(o,s),d=doneOf(o,k),isCur=on&&!d&&(k==='design'||(c&&c[0]===k));
-    const right=d?`<span class="go ok">✓ ${fd(d)}${isPending(o,k)?' · чекає підтвердження':''}</span>`:!on?'<span class="go ok">не потрібно</span>':isCur?`<button class="go" type="button" data-go="${k}">Так — ${esc(s[3].toLowerCase())}</button>`:'<span class="go ok">далі</span>';
+    const right=d?`<span class="go ok">✓ ${fd(d)}${(o.doneBy||{})[k]?` <small>· ${esc(nameBy((o.doneBy||{})[k]))}</small>`:''}${isPending(o,k)?' · чекає підтвердження':''}</span>`:!on?'<span class="go ok">не потрібно</span>':isCur?`<button class="go" type="button" data-go="${k}">Так — ${esc(s[3].toLowerCase())}</button>`:'<span class="go ok">далі</span>';
     const owner=s[4]==='manager'?'':`<label>Відповідальний<select class="in" id="w-${k}">${sel(team(),(o.who||{})[k],roleOwner(s[4])?'Авто: '+roleOwner(s[4]):'Не вказано')}</select></label>`;
     return `<div class="stg ${on?'':'off'} ${isCur?'cur':''}"><b>${s[1]}${s[4]==='manager'?' <small class="mute">(менеджер)</small>':''}</b>${right}<div class="st-d"><label>Дата<input class="in" type="date" id="d-${k}" value="${esc(d)}"></label><label>Термін<input class="in" type="date" id="u-${k}" value="${esc((o.due||{})[k]||'')}"></label>${owner}<label class="chk"><input type="checkbox" id="s-${k}" ${on?'':'checked'}> Не потрібно</label></div></div>`}).join('');
 }
@@ -640,6 +667,17 @@ function readForm(){
   const conf={...(draft.conf||{})};for(const k in done)if(done[k]!==(draft.done||{})[k])conf[k]=true;
   Object.assign(draft,{done,due,who,skip,conf});
 }
+const FL={date:'дата заявки',client:'клієнт',contact:'контакт',model:'модель',manager:'менеджер',service:'послуги',desc:'опис',via:'як отримуємо',status:'статус',notes:'коментар',amount:'сума',done:'дати кроків',due:'терміни',who:'відповідальні',skip:'маршрут'};
+const same=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
+function diffFields(a,b){const out=[];for(const k in FL){const x=k==='done'||k==='due'||k==='who'||k==='skip'?Object.fromEntries(Object.entries(a[k]||{}).filter(([,v])=>v!==''&&v!=null)):a[k],y=k==='done'||k==='due'||k==='who'||k==='skip'?Object.fromEntries(Object.entries(b[k]||{}).filter(([,v])=>v!==''&&v!=null)):b[k];
+  if(k==='amount'?(+x||0)!==(+y||0):!same(k==='done'||k==='due'||k==='who'||k==='skip'?Object.entries(x).sort():x,k==='done'||k==='due'||k==='who'||k==='skip'?Object.entries(y).sort():y))out.push(k==='status'?'статус → '+((ST[b.status]||[b.status])[0]):k==='manager'?'менеджер → '+(b.manager||'авто'):FL[k])}
+  return out}
+function drawHist(o){const b=$('#f-hist');if(!o){b.innerHTML='';b.hidden=true;return}b.hidden=false;
+  const L=[o.createdBy?`<p>Створив(ла) <b>${esc(nameBy(o.createdBy))}</b> ${esc(fdt(o.createdAt))}</p>`:'<p>Створено до того, як почали вести історію змін.</p>'];
+  const h=(o.hist||[]).filter(x=>!/^Створив/.test(x.a||'')).slice().reverse();
+  for(const x of h.slice(0,15))L.push(`<p>${esc(fdt(x.at))} · <b>${esc(nameBy(x.by))}</b>: ${esc(x.a||('змінив(ла) '+(x.f||[]).join(', ')))}</p>`);
+  if(h.length>15)L.push(`<p>…і ще ${h.length-15} змін раніше</p>`);
+  b.innerHTML=L.join('')}
 function openOrder(o){
   edit=o||null;
   draft=JSON.parse(JSON.stringify(o||{n:Math.max(0,...orders.map(x=>+x.n||0))+1,date:today(),status:'active',statusAt:today(),service:'',v:2}));
@@ -647,11 +685,14 @@ function openOrder(o){
   $('#shT').textContent=o?`Заявка №${draft.n}`:`Нова заявка №${draft.n}`;
   const set=(id,v)=>$(id).value=v??'';
   set('#f-date',draft.date);set('#f-amount',draft.amount);set('#f-client',draft.client);set('#f-contact',draft.contact);set('#f-model',draft.model);set('#f-desc',draft.desc);set('#f-notes',(draft.notes||'').startsWith(draft.statusNote||'')?(draft.notes||''):[draft.statusNote,draft.notes].filter(Boolean).join('\n'));
-  $('#f-manager').innerHTML=sel(team(),draft.manager,roleOwner('manager')?'Авто: '+roleOwner('manager'):'Не вказано');
+  {const mns=members.filter(m=>(m.roles||[]).includes('manager')).map(m=>m.name),ik=intakers().map(m=>m.name).join(', ');
+   const empty=(!o&&!canManage())||(o&&o.intake==='wait')?'Не призначено — приймуть: '+(ik||'менеджери'):roleOwner('manager')?'Авто: '+roleOwner('manager'):'Не вказано';
+   $('#f-manager').innerHTML=sel(mns,draft.manager,empty)}
+  drawHist(o);
   $('#f-links').innerHTML=contactLinks(draft.contact);
   $('#del').hidden=!o||!isOwner();$('#del').textContent='Видалити';delete $('#del').dataset.sure;
   drawServ();drawVia();drawStatus();drawRoute();
-  const ro=!canManage();$('#f-amount').closest('label').hidden=ro;$('#frm').querySelectorAll('input,select,textarea,button:not([data-close])').forEach(el=>el.disabled=ro);$('.foot').hidden=ro;if(ro)$('#shT').textContent+=' · перегляд';
+  const ro=!(canManage()||(!o&&canCreate()));$('#f-amount').closest('label').hidden=ro;$('#frm').querySelectorAll('input,select,textarea,button:not([data-close])').forEach(el=>el.disabled=ro);$('.foot').hidden=ro;if(ro)$('#shT').textContent+=' · перегляд';
   $('#sheet').hidden=false;document.body.style.overflow='hidden';
   if(!o)setTimeout(()=>$('#f-client').focus(),50);
 }
@@ -674,10 +715,14 @@ $('#frm').addEventListener('submit',async e=>{
   readForm();
   if(draft.done.back&&draft.status==='active')draft.status='done';
   draft.upd=new Date().toISOString();draft.v=2;
-  const id=draft.id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
-  const body={...draft};delete body.id;
+  const isNew=!draft.id,id=draft.id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const body={...draft};delete body.id;delete body._autoRecv;
+  if(isNew){body.createdBy=userEmail;body.createdAt=draft.upd;if(!body.manager&&!canManage())body.intake='wait';body.hist=[logE('Створив(ла) заявку'+(body.intake==='wait'?' — чекає менеджера':''))]}
+  else{if(edit&&edit.intake==='wait'&&body.manager){body.intake='ok';body.acceptedBy=userEmail;body.acceptedAt=draft.upd}
+    const ch=edit?diffFields(edit,body):[];body.hist=[...((edit&&edit.hist)||[]),...(ch.length?[{at:draft.upd,by:userEmail,f:ch}]:[])].slice(-80)}
   const btn=e.submitter||$('.save');btn.disabled=true;
-  try{await setDoc(oref(id),body);toast('Збережено');closeSheets()}catch(err){toast(permMsg(err))}
+  try{await setDoc(oref(id),body);toast(isNew&&body.intake==='wait'?'Заявку створено — менеджери отримають її в роботу':'Збережено');closeSheets();
+    if(isNew&&body.intake==='wait')fnCall({op:'neworder',id}).catch(()=>{})}catch(err){toast(permMsg(err))}
   btn.disabled=false;
 });
 $('#del').addEventListener('click',async e=>{
@@ -685,9 +730,9 @@ $('#del').addEventListener('click',async e=>{
   try{await deleteDoc(oref(edit.id));toast('Заявку видалено');closeSheets()}catch{toast('Не вдалося видалити')}
 });
 /* ---------- team ---------- */
-function drawTeam(){$('#tmList').innerHTML=members.map((m,i)=>`<div class="mem"><div class="mh"><b>${esc(m.name)}</b><span class="mute">${esc(m.email||'без email')}</span>${realOwner()&&m.email&&tgInfo&&tgInfo.ready?`<button class="asb" type="button" data-tgl="${esc(m.name)}" title="${tgOf(m)?'Telegram підключено — натисніть, щоб отримати нове посилання':'Підключити Telegram'}">${tgOf(m)?'Telegram ✓':'Telegram'}</button>`:''}${realOwner()&&m.email!==OWNER?`<button class="asb" type="button" data-as="${esc(m.name)}">Як бачить</button>`:''}${isOwner()?`<button class="del" type="button" data-rm="${i}">Прибрати</button>`:''}</div><div class="tgbox" data-tgbox="${esc(m.name)}" hidden></div><div class="seg">${ROLES.map(r=>`<button type="button" data-role="${i}|${r[0]}" aria-pressed="${(m.roles||[]).includes(r[0])}">${r[1]}</button>`).join('')}</div></div>`).join('')||'<p class="mute">Поки нікого.</p>';$('#tmForm').hidden=!isOwner()}
+function drawTeam(){$('#tmList').innerHTML=members.map((m,i)=>`<div class="mem"><div class="mh"><b>${esc(m.name)}</b><span class="mute">${esc(m.email||'без email')}</span>${realOwner()&&m.email&&tgInfo&&tgInfo.ready?`<button class="asb" type="button" data-tgl="${esc(m.name)}" title="${tgOf(m)?'Telegram підключено — натисніть, щоб отримати нове посилання':'Підключити Telegram'}">${tgOf(m)?'Telegram ✓':'Telegram'}</button>`:''}${realOwner()&&m.email!==OWNER?`<button class="asb" type="button" data-as="${esc(m.name)}">Як бачить</button>`:''}${isOwner()?`<button class="del" type="button" data-rm="${i}">Прибрати</button>`:''}</div><div class="tgbox" data-tgbox="${esc(m.name)}" hidden></div><div class="seg">${ROLES.map(r=>`<button type="button" data-role="${i}|${r[0]}" aria-pressed="${(m.roles||[]).includes(r[0])}">${r[1]}</button>`).join('')}</div>${members.length>1?`<div class="seg sees"><span>Бачить задачі:</span>${members.filter(x=>x.name!==m.name).map(x=>`<button type="button" data-sees="${i}|${esc(x.name)}" aria-pressed="${(m.sees||[]).includes(x.name)}">${esc(x.name)}</button>`).join('')}</div>`:''}</div>`).join('')||'<p class="mute">Поки нікого.</p>';$('#tmForm').hidden=!isOwner()}
 async function syncAdmins(prev,next){const em=l=>new Set(l.map(m=>(m.email||'').trim().toLowerCase()).filter(e=>e&&e!==OWNER));const a=em(prev),b=em(next),bt=writeBatch(fs);let n=0;
-  for(const e of b){const m=next.find(x=>(x.email||'').trim().toLowerCase()===e)||{},roles=m.roles||[];bt.set(doc(fs,'admins',e),{name:m.name||'',roles,manager:roles.includes('manager'),steps:[...new Set(roles.flatMap(r=>ROLE_STEPS[r]||[]))],updated:new Date().toISOString()});n++}
+  for(const e of b){const m=next.find(x=>(x.email||'').trim().toLowerCase()===e)||{},roles=m.roles||[];bt.set(doc(fs,'admins',e),{name:m.name||'',roles,manager:roles.includes('manager'),create:roles.includes('manager')||roles.includes('create'),steps:[...new Set(roles.flatMap(r=>ROLE_STEPS[r]||[]))],updated:new Date().toISOString()});n++}
   for(const e of a)if(!b.has(e)){bt.delete(doc(fs,'admins',e));n++}
   if(n)await bt.commit()}
 async function saveTeam(next){if(!db||!teamLoaded)return toast('База ще завантажується');
@@ -696,6 +741,7 @@ async function saveTeam(next){if(!db||!teamLoaded)return toast('База ще з
 $('#teamBtn').onclick=()=>{if(!isOwner())return;drawTeam();$('#teamSheet').hidden=false;document.body.style.overflow='hidden';loadTg().then(()=>{if(!$('#teamSheet').hidden)drawTeam()})};
 $('#teamSheet').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('[data-close]'))return closeSheets();
   const r=e.target.closest('[data-rm]');if(r){if(!r.dataset.sure){r.dataset.sure=1;r.textContent='Точно?';return}return saveTeam(members.filter((_,i)=>i!==+r.dataset.rm))}
+  const se=e.target.closest('[data-sees]');if(se){const[i,n]=se.dataset.sees.split('|');return saveTeam(members.map((m,j)=>j!==+i?m:{...m,sees:(m.sees||[]).includes(n)?m.sees.filter(x=>x!==n):[...(m.sees||[]),n]}))}
   const ro=e.target.closest('[data-role]');if(ro){const[i,k]=ro.dataset.role.split('|');saveTeam(members.map((m,j)=>j!==+i?m:{...m,roles:(m.roles||[]).includes(k)?m.roles.filter(x=>x!==k):[...(m.roles||[]),k]}))}});
 $('#tmForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#tmName').value.trim(),em=$('#tmEmail').value.trim().toLowerCase();if(!n||team().includes(n))return toast(n?'Така людина вже є':'Вкажіть ім’я');$('#tmName').value='';$('#tmEmail').value='';saveTeam([...members,{name:n,email:em,roles:[]}])});
 /* ---------- wiring ---------- */
@@ -703,21 +749,23 @@ document.addEventListener('click',e=>{
   const y=e.target.closest('[data-yes]');if(y)return answer(y.dataset.yes,y.dataset.k,true);
   const n=e.target.closest('[data-no]');if(n)return answer(n.dataset.no,n.dataset.k,false);
   const cf=e.target.closest('[data-conf]');if(cf)return confirmStep(cf.dataset.conf,cf.dataset.k,true);
+  const tk=e.target.closest('[data-take]');if(tk)return takeOrder(tk.dataset.take);
+  const pk=e.target.closest('[data-peek]');if(pk){peek=pk.dataset.peek;renderMine();renderBanner();return}
   const rj=e.target.closest('[data-rej]');if(rj){if(!rj.dataset.sure){rj.dataset.sure=1;rj.textContent='Точно повернути?';return}return confirmStep(rj.dataset.rej,rj.dataset.k,false)}
   const w=e.target.closest('[data-why]');if(w){if(ro())return;updateDoc(oref(w.dataset.why),{['why.'+w.dataset.k]:w.dataset.w}).catch(err=>toast(permMsg(err)));return}
   const c=e.target.closest('.card');if(c){const o=orders.find(x=>x.id===c.dataset.id);if(o)openOrder(o);return}
   const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;renderList();return}
   const mp=e.target.closest('[data-me]');if(mp&&isOwner()){me=mp.dataset.me;try{localStorage.setItem('sich-me',me)}catch{};renderMine();renderBanner();return}
   const s=e.target.closest('[data-col]');if(s){location.hash='etapy';setTimeout(()=>document.getElementById('col-'+s.dataset.col)?.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'}),60)}});
-document.addEventListener('change',async e=>{const fx=e.target.closest('[data-fix]');if(fx&&fx.value){if(ro()){fx.value=fx.defaultValue;return}try{await updateDoc(oref(fx.dataset.fix),{['done.'+fx.dataset.k]:fx.value,['conf.'+fx.dataset.k]:true,['confBy.'+fx.dataset.k]:userEmail,upd:new Date().toISOString()});toast('Дату виправлено й підтверджено')}catch(err){toast(permMsg(err))}return}
+document.addEventListener('change',async e=>{const fx=e.target.closest('[data-fix]');if(fx&&fx.value){if(ro()){fx.value=fx.defaultValue;return}try{await updateDoc(oref(fx.dataset.fix),{['done.'+fx.dataset.k]:fx.value,['conf.'+fx.dataset.k]:true,['confBy.'+fx.dataset.k]:userEmail,upd:new Date().toISOString(),hist:arrayUnion(logE(`Виправив(ла) дату «${SK[fx.dataset.k][1]}»: ${fd(fx.value)}`))});toast('Дату виправлено й підтверджено')}catch(err){toast(permMsg(err))}return}
   const d=e.target.closest('[data-due]');if(!d||!db)return;if(ro()){d.value=d.defaultValue;return}
-  try{await updateDoc(oref(d.dataset.due),{['due.'+d.dataset.k]:d.value,upd:new Date().toISOString()});toast(d.value?'Термін: '+fd(d.value):'Термін прибрано')}catch(err){toast(permMsg(err))}});
+  try{await updateDoc(oref(d.dataset.due),{['due.'+d.dataset.k]:d.value,upd:new Date().toISOString(),hist:arrayUnion(logE(`Термін «${SK[d.dataset.k][1]}»: ${d.value?fd(d.value):'прибрано'}`))});toast(d.value?'Термін: '+fd(d.value):'Термін прибрано')}catch(err){toast(permMsg(err))}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 $('#add').onclick=()=>openOrder(null);
 ['#q','#fMan','#sort'].forEach(s=>$(s).addEventListener('input',renderList));
 const VIEWS=['zayavky','moi','etapy','analityka'];
 function applyNav(){const ok=allowedViews();document.querySelectorAll('.tabs a,.bnav a').forEach(a=>{a.hidden=!ok.includes(a.getAttribute('href').slice(1))});const bn=$('.bnav');if(bn)bn.style.gridTemplateColumns=`repeat(${ok.length},minmax(0,1fr))`;bn&&(bn.hidden=ok.length<2)}
-function route(){applyNav();const h=location.hash.slice(1),ok=allowedViews(),v=ok.includes(h)?h:ok[0];for(const x of VIEWS)document.getElementById('v-'+x).hidden=x!==v;document.querySelectorAll('.tabs a,.bnav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('#add').hidden=!canManage()||(v!=='zayavky'&&v!=='etapy');$('#teamBtn').hidden=!isOwner();renderBanner()}
+function route(){applyNav();const h=location.hash.slice(1),ok=allowedViews(),v=ok.includes(h)?h:ok[0];for(const x of VIEWS)document.getElementById('v-'+x).hidden=x!==v;document.querySelectorAll('.tabs a,.bnav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('#add').hidden=!canCreate()||(v!=='zayavky'&&v!=='etapy');$('#teamBtn').hidden=!isOwner();renderBanner()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();renderAll();
 /* ---------- owner: look at the CRM as a team member ---------- */
 const roleNames=m=>(m.roles||[]).map(r=>(ROLES.find(x=>x[0]===r)||[r,r])[1]);
@@ -726,9 +774,9 @@ const devOf=m=>toks?toks.filter(t=>String(t.email||'').toLowerCase()===String(m.
 const devName=ua=>/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'пристрій';
 function drawAs(){const b=$('#asBar');if(!viewAs){b.hidden=true;return}const m=members.find(x=>x.name===viewAs)||{},rn=roleNames(m),dv=devOf(m);
   b.innerHTML=`<div class="wrap"><span class="who">Ви бачите CRM як <b>${esc(viewAs)}</b><small>${rn.length?esc(rn.join(', ')):'ролей немає — задачі не падають'} · ${dv==null?'сповіщення: перевіряю…':dv.length?'сповіщення увімкнені':'сповіщення не увімкнені'} · зміни вимкнені</small></span><button class="solid" type="button" data-pv>Що прийде зранку</button><button type="button" data-asx>Вийти з перегляду</button></div>`;b.hidden=false}
-async function enterAs(name){if(!realOwner()||!members.some(m=>m.name===name))return;if(!viewAs)meBack=me;viewAs=name;me=name;closeSheets();drawAs();{const pb=$('#pushBar');if(pb)pb.hidden=true}
+async function enterAs(name){if(!realOwner()||!members.some(m=>m.name===name))return;if(!viewAs)meBack=me;viewAs=name;me=name;peek='';closeSheets();drawAs();{const pb=$('#pushBar');if(pb)pb.hidden=true}
   if(location.hash!=='#moi')location.hash='moi';else{route();renderAll()}scrollTo(0,0);await loadToks();drawAs()}
-function exitAs(){if(!viewAs)return;viewAs='';me=meBack||'*';closeSheets();drawAs();route();renderAll();drawPush();toast('Ви знову бачите CRM як власник')}
+function exitAs(){if(!viewAs)return;viewAs='';peek='';me=meBack||'*';closeSheets();drawAs();route();renderAll();drawPush();toast('Ви знову бачите CRM як власник')}
 /* Same digest the morning function builds: unanswered tasks, late first, plus pending confirmations for managers. */
 function digestFor(name){
   const ts=orders.flatMap(tasks).filter(t=>t.owner===name&&!t.answered).map(t=>({...t,bad:t.late||t.overdue})).sort((a,b)=>(b.bad-a.bad)||b.d-a.d);
@@ -801,7 +849,7 @@ function startData(){
     orders=q.docs.map(d=>({...d.data(),id:d.id}));
     sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();applyPendingYes();if(!drawPush.done){drawPush.done=1;drawPush()}
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
-  unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[]})):[];
+  unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[],sees:Array.isArray(m.sees)?m.sees.map(String):[]})):[];
     const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(viewAs){if(members.some(m=>m.name===viewAs))me=viewAs;else{viewAs='';me=meBack||'*'}}else{if(!isOwner()){me=mine?mine.name:''}else if(!me){me=mine?mine.name:'*'}if(me){try{localStorage.setItem('sich-me',me)}catch{}}}drawAs();
     if(!$('#teamSheet').hidden)drawTeam();renderAll();route()},()=>{}));
 }
@@ -861,7 +909,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261215-1';
+const BUILD='20261215-2';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
