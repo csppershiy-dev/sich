@@ -89,6 +89,9 @@ button{cursor:pointer}
 .nt b{font-size:14px;line-height:1.3}.nt p{margin:0;font-size:14px;line-height:1.35;color:var(--ink)}
 .nt .act{grid-column:2;display:flex;gap:8px;margin-top:4px}.nt .act span{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700;background:var(--bg)}
 .pvsend{width:100%;margin-top:14px}
+.tgbox{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--panel);font-size:14px;line-height:1.45}.tgbox a{word-break:break-all}
+.tgbox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.tgbox button,.pvst button{min-height:38px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 12px;font-weight:700;font-size:13px}
+.pvst button{margin-top:8px}
 </style>
 <div class="asbar" id="asBar" hidden></div>
 <div class="plashka" id="plashka" hidden></div>
@@ -682,7 +685,7 @@ $('#del').addEventListener('click',async e=>{
   try{await deleteDoc(oref(edit.id));toast('Заявку видалено');closeSheets()}catch{toast('Не вдалося видалити')}
 });
 /* ---------- team ---------- */
-function drawTeam(){$('#tmList').innerHTML=members.map((m,i)=>`<div class="mem"><div class="mh"><b>${esc(m.name)}</b><span class="mute">${esc(m.email||'без email')}</span>${realOwner()&&m.email!==OWNER?`<button class="asb" type="button" data-as="${esc(m.name)}">Як бачить</button>`:''}${isOwner()?`<button class="del" type="button" data-rm="${i}">Прибрати</button>`:''}</div><div class="seg">${ROLES.map(r=>`<button type="button" data-role="${i}|${r[0]}" aria-pressed="${(m.roles||[]).includes(r[0])}">${r[1]}</button>`).join('')}</div></div>`).join('')||'<p class="mute">Поки нікого.</p>';$('#tmForm').hidden=!isOwner()}
+function drawTeam(){$('#tmList').innerHTML=members.map((m,i)=>`<div class="mem"><div class="mh"><b>${esc(m.name)}</b><span class="mute">${esc(m.email||'без email')}</span>${realOwner()&&m.email&&tgInfo&&tgInfo.ready?`<button class="asb" type="button" data-tgl="${esc(m.name)}" title="${tgOf(m)?'Telegram підключено — натисніть, щоб отримати нове посилання':'Підключити Telegram'}">${tgOf(m)?'Telegram ✓':'Telegram'}</button>`:''}${realOwner()&&m.email!==OWNER?`<button class="asb" type="button" data-as="${esc(m.name)}">Як бачить</button>`:''}${isOwner()?`<button class="del" type="button" data-rm="${i}">Прибрати</button>`:''}</div><div class="tgbox" data-tgbox="${esc(m.name)}" hidden></div><div class="seg">${ROLES.map(r=>`<button type="button" data-role="${i}|${r[0]}" aria-pressed="${(m.roles||[]).includes(r[0])}">${r[1]}</button>`).join('')}</div></div>`).join('')||'<p class="mute">Поки нікого.</p>';$('#tmForm').hidden=!isOwner()}
 async function syncAdmins(prev,next){const em=l=>new Set(l.map(m=>(m.email||'').trim().toLowerCase()).filter(e=>e&&e!==OWNER));const a=em(prev),b=em(next),bt=writeBatch(fs);let n=0;
   for(const e of b){const m=next.find(x=>(x.email||'').trim().toLowerCase()===e)||{},roles=m.roles||[];bt.set(doc(fs,'admins',e),{name:m.name||'',roles,manager:roles.includes('manager'),steps:[...new Set(roles.flatMap(r=>ROLE_STEPS[r]||[]))],updated:new Date().toISOString()});n++}
   for(const e of a)if(!b.has(e)){bt.delete(doc(fs,'admins',e));n++}
@@ -690,7 +693,7 @@ async function syncAdmins(prev,next){const em=l=>new Set(l.map(m=>(m.email||'').
 async function saveTeam(next){if(!db||!teamLoaded)return toast('База ще завантажується');
   const prev=members;if(next.length!==prev.length&&!isOwner())return toast('Додавати й прибирати людей може лише власник');
   try{if(isOwner())await syncAdmins(prev,next);await setDoc(doc(fs,'config','team'),{members:next});members=next;drawTeam();renderAll()}catch(e){toast(e&&e.code==='permission-denied'?'Немає прав змінювати команду':'Не вдалося зберегти')}}
-$('#teamBtn').onclick=()=>{if(!isOwner())return;drawTeam();$('#teamSheet').hidden=false;document.body.style.overflow='hidden'};
+$('#teamBtn').onclick=()=>{if(!isOwner())return;drawTeam();$('#teamSheet').hidden=false;document.body.style.overflow='hidden';loadTg().then(()=>{if(!$('#teamSheet').hidden)drawTeam()})};
 $('#teamSheet').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('[data-close]'))return closeSheets();
   const r=e.target.closest('[data-rm]');if(r){if(!r.dataset.sure){r.dataset.sure=1;r.textContent='Точно?';return}return saveTeam(members.filter((_,i)=>i!==+r.dataset.rm))}
   const ro=e.target.closest('[data-role]');if(ro){const[i,k]=ro.dataset.role.split('|');saveTeam(members.map((m,j)=>j!==+i?m:{...m,roles:(m.roles||[]).includes(k)?m.roles.filter(x=>x!==k):[...(m.roles||[]),k]}))}});
@@ -737,25 +740,38 @@ function digestFor(name){
 async function openPreview(){const name=viewAs;if(!name)return;const m=members.find(x=>x.name===name)||{};
   $('#pvT').textContent='Що прийде '+name+' о 10:00';$('#pvBody').innerHTML='<p class="note">Завантажую…</p>';$('#pvSheet').hidden=false;document.body.style.overflow='hidden';
   if(toks==null)await loadToks();
-  const dv=devOf(m),{ts,pc,L}=digestFor(name),rn=roleNames(m),mine=devOf({email:userEmail})||[];
+  if(tgInfo==null)await loadTg();
+  const dv=devOf(m),{ts,pc,L}=digestFor(name),rn=roleNames(m),mine=devOf({email:userEmail})||[],tgc=m.email&&tgOf(m);
   const st=[];
   if(!rn.length)st.push(`<div class="pvst bad"><b>${esc(name)}: немає жодної ролі.</b> Задачі не падають, тож і сповіщень не буде. Призначте ролі в «Команда».</div>`);
   if(!m.email)st.push(`<div class="pvst bad"><b>Немає email.</b> Без нього ${esc(name)} не зможе увійти й отримувати сповіщення.</div>`);
   else if(dv==null)st.push('<div class="pvst bad">Не вдалося перевірити пристрої.</div>');
   else if(!dv.length)st.push(`<div class="pvst bad"><b>Сповіщення не увімкнені.</b> На телефоні ${esc(name)} ще не натиснули «Увімкнути» — зранку нічого не прийде. Треба відкрити «Заявки» з іконки на робочому столі й увімкнути сповіщення.</div>`);
   else st.push(`<div class="pvst ok"><b>Сповіщення увімкнені:</b> ${dv.map(t=>esc(devName(t.ua||''))+(t.updated?' (з '+fd(String(t.updated).slice(0,10))+')':'')).join(', ')}.</div>`);
+  if(tgInfo&&tgInfo.ready&&m.email){if(tgc)st.push(`<div class="pvst ok"><b>Telegram підключено</b>${tgc.tgUser?' (@'+esc(tgc.tgUser)+')':''}: щоранку туди ж приходить список задач із кнопками «✅ Так».<br><button type="button" data-tgsend>Надіслати список у Telegram зараз</button></div>`);
+    else st.push(`<div class="pvst bad"><b>Telegram не підключено.</b> Дубль задач у Telegram не прийде.<br><button type="button" data-tgl="${esc(name)}">Отримати посилання для ${esc(name)}</button><div class="tgbox" data-tgbox="${esc(name)}" hidden></div></div>`)}
   const list=L.length?`<div class="pvl">${L.map(n=>`<div class="nt"><img src="icon-192.png" alt=""><div class="h"><span>Заявки</span><span>10:00</span></div><b>${esc(n.title)}</b><p>${esc(n.body)}</p>${n.yes?`<div class="act"><span>${esc(n.yes)}</span><span>Відкрити</span></div>`:''}</div>`).join('')}</div>`
     :`<p class="note" style="font-size:15px;margin-top:14px">${esc(name)}: зараз немає невідмічених задач — зранку сповіщення не буде.</p>`;
   $('#pvBody').innerHTML=st.join('')+list+`<p class="note">Так виглядатиме ранкове сповіщення, якщо до 10:00 нічого не зміниться. Задачі, вже відмічені сьогодні, не приходять. ${ts.length>5?`У пуші — 5 найтерміновіших задач із ${ts.length}, решта в «Мої задачі». `:''}Кнопка «Так» у сповіщенні одразу ставить дату.</p>`+
     (mine.length?`<button class="save pvsend" type="button" data-pvsend>Надіслати ці сповіщення мені на телефон</button><p class="note">Прийдуть на ваш телефон з позначкою [${esc(name)}]. Кнопка «Так» у тестовому сповіщенні нічого не відмічає.</p>`:`<p class="note">Щоб отримати ці сповіщення на свій телефон для перевірки, увімкніть сповіщення у «Заявках» на своєму телефоні.</p>`)}
+async function fnCall(params){const u=auth.currentUser,tk=u&&await u.getIdToken();const r=await fetch(FN_URL+'?'+new URLSearchParams(params),{headers:{Authorization:'Bearer '+tk}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
+/* Telegram copy of the morning tasks: status per person, one-time link to connect, send now. */
+let tgInfo=null;
+async function loadTg(){try{tgInfo=await fnCall({op:'tgstatus'})}catch{tgInfo=null}return tgInfo}
+const tgOf=m=>tgInfo&&(tgInfo.connected||[]).find(c=>c.email===String(m.email||'').toLowerCase());
+async function tgLink(name,box){const m=members.find(x=>x.name===name);if(!m||!m.email||!box)return;box.hidden=false;box.innerHTML='Готую посилання…';
+  try{const j=await fnCall({op:'tglink',email:m.email.toLowerCase()});box.innerHTML=`Надішліть це посилання ${esc(name)} (одноразове). Відкрити там, де в людини Telegram, і натиснути «Старт»:<br><a href="${esc(j.link)}" target="_blank" rel="noopener">${esc(j.link)}</a><div class="row"><button type="button" data-copy="${esc(j.link)}">Скопіювати</button></div>`}
+  catch(e){box.innerHTML='Не вдалося: '+esc(e.message||e)}}
 async function sendPreview(btn){const m=members.find(x=>x.name===viewAs);if(!m||!m.email)return;btn.disabled=true;btn.textContent='Надсилаю…';
-  try{const u=auth.currentUser,tk=u&&await u.getIdToken();const r=await fetch(FN_URL+'?as='+encodeURIComponent(m.email.toLowerCase()),{headers:{Authorization:'Bearer '+tk}});const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error||r.status);toast(j.sent?`Надіслано на ваш телефон: ${j.messages} сповіщ.`:'Не вдалося доставити — перевірте, що сповіщення на телефоні увімкнені')}
+  try{const j=await fnCall({as:m.email.toLowerCase()});toast(j.sent?`Надіслано на ваш телефон: ${j.messages} сповіщ.`:'Не вдалося доставити — перевірте, що сповіщення на телефоні увімкнені')}
   catch(e){toast('Не вдалося надіслати: '+(e.message||e))}btn.disabled=false;btn.textContent='Надіслати ці сповіщення мені на телефон'}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-as]');if(a){enterAs(a.dataset.as);return}
   if(e.target.closest('[data-asx]'))return exitAs();
   if(e.target.closest('[data-pv]'))return openPreview();
-  const sb=e.target.closest('[data-pvsend]');if(sb)return sendPreview(sb)});
+  const sb=e.target.closest('[data-pvsend]');if(sb)return sendPreview(sb);
+  const tl=e.target.closest('[data-tgl]');if(tl&&realOwner()){const box=tl.closest('.pane').querySelector(`[data-tgbox="${CSS.escape(tl.dataset.tgl)}"]`);return tgLink(tl.dataset.tgl,box)}
+  const cp=e.target.closest('[data-copy]');if(cp){navigator.clipboard.writeText(cp.dataset.copy).then(()=>toast('Посилання скопійовано'),()=>toast('Скопіюйте посилання вручну'));return}
+  const ts=e.target.closest('[data-tgsend]');if(ts){const m=members.find(x=>x.name===viewAs);if(!m)return;ts.disabled=true;fnCall({op:'tgsend',email:m.email.toLowerCase()}).then(()=>toast('Надіслано в Telegram'),err=>toast('Не вдалося: '+(err.message||err))).finally(()=>ts.disabled=false)}});
 $('#pvSheet').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('[data-close]'))closeSheets()});
 /* ---------- push notifications ---------- */
 const VAPID='BHIdvqAAmVgJo6CYuh6Q6lzbMTcX8MlalAKWy8X9XZiFnOGckWDbF-z-hjFrkUUrHH4OZ3NIPPA-S_gf9Kfvhs8';
