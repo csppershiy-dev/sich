@@ -72,6 +72,25 @@ button{cursor:pointer}
 .plashka a{color:#fff;font-weight:800;margin-left:auto;text-decoration:underline;text-underline-offset:3px}
 .plashka.soft{background:var(--gold);color:#15171a}.plashka.soft a{color:#15171a}
 </style>
+<style>
+.asbar{background:#3346c8;color:#fff;font-size:15px;position:sticky;top:0;z-index:30}
+.asbar .wrap{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-height:50px;padding-block:8px}
+.asbar .who{flex:1 1 220px;line-height:1.35}.asbar .who small{display:block;opacity:.85;font-size:13px}
+.asbar button{min-height:40px;border:1px solid rgba(255,255,255,.65);background:transparent;color:#fff;border-radius:10px;padding:0 12px;font-weight:700;font-size:14px}
+.asbar button.solid{background:#fff;color:#2638b0;border-color:#fff}
+.ashint{margin:8px 0 0;font-size:14px}.ashint button{border:0;background:none;color:var(--goldi);font-weight:700;padding:6px 0;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.mem .asb{min-height:40px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink)}
+.pvst{border-radius:12px;padding:10px 12px;margin:12px 0 0;font-size:14px;line-height:1.4}
+.pvst.ok{background:light-dark(#e6f4ec,#16301f)}.pvst.bad{background:light-dark(#fbe7e1,#3a1d16)}
+.pvl{display:grid;gap:8px;margin:14px 0 0}
+.nt{display:grid;grid-template-columns:38px 1fr;gap:4px 10px;background:var(--panel);border-radius:16px;padding:10px 12px}
+.nt img{width:38px;height:38px;border-radius:9px;grid-row:span 3}
+.nt .h{display:flex;gap:8px;font-size:12px;color:var(--mute)}.nt .h span:last-child{margin-left:auto}
+.nt b{font-size:14px;line-height:1.3}.nt p{margin:0;font-size:14px;line-height:1.35;color:var(--ink)}
+.nt .act{grid-column:2;display:flex;gap:8px;margin-top:4px}.nt .act span{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700;background:var(--bg)}
+.pvsend{width:100%;margin-top:14px}
+</style>
+<div class="asbar" id="asBar" hidden></div>
 <div class="plashka" id="plashka" hidden></div>
 <div class="inst instTop" id="tInst" hidden></div>
 <style>
@@ -236,6 +255,7 @@ button{cursor:pointer}
     <p class="sub">Щоранку пройдіть список: «Так» — етап закрито, дата стоїть, заявка йде далі. «Ще ні» — заявка лишається у вас, день рахується.</p>
     <div class="inst" id="pushBar" hidden style="margin:0 0 12px"></div>
     <div class="chips" id="mePick" role="group" aria-label="Хто я"></div>
+    <p class="ashint" id="asHint" hidden></p>
     <div class="kpis mystats" id="myStats" hidden></div>
     <div class="tasks" id="mine"></div>
   </div>
@@ -367,21 +387,29 @@ textarea.in{min-height:84px;resize:vertical}
   <div id="tmList"></div>
   <form id="tmForm"><div class="row2"><input class="in" id="tmName" placeholder="Ім’я" aria-label="Ім’я"><input class="in" id="tmEmail" type="email" placeholder="Email" aria-label="Email"></div><button class="save" type="submit" style="width:100%;margin-top:10px">Додати людину</button></form>
 </div></div>
+<div class="sheet" id="pvSheet" hidden><div class="pane" role="dialog" aria-modal="true" aria-labelledby="pvT">
+  <div class="ph"><h2 id="pvT">Сповіщення</h2><button class="x" type="button" data-close aria-label="Закрити">×</button></div>
+  <div id="pvBody"></div>
+</div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getMessaging,getToken,isSupported} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
-import {initializeFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,deleteField} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeFirestore,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch,deleteField,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 const FB_CONFIG={apiKey:"AIzaSyDCyGdQPvHcw0GCtbgtE-0LRKi1k-QkstM",authDomain:"maysternia-sich.firebaseapp.com",projectId:"maysternia-sich",storageBucket:"maysternia-sich.firebasestorage.app",messagingSenderId:"368534384114",appId:"1:368534384114:web:1a0d5285bebc70de13cf6b"};
 const OWNER='csp.pershiy@gmail.com';
 const fbApp=initializeApp(FB_CONFIG),auth=getAuth(fbApp);auth.languageCode='uk';const fs=initializeFirestore(fbApp,{ignoreUndefinedProperties:true});
 const oref=id=>doc(fs,'orders',id);
 let userEmail='',db=null,orders=[],members=[],me='',teamLoaded=false,filt='active',edit=null,draft=null,unsubs=[];
-const isOwner=()=>userEmail===OWNER;
-const myMember=()=>members.find(m=>(m.email||'').toLowerCase()===userEmail);
+/* The owner can look at the CRM exactly as a team member sees it (viewAs = that member's name). Read-only while it lasts. */
+let viewAs='',meBack='',toks=null;
+const realOwner=()=>userEmail===OWNER;
+const isOwner=()=>realOwner()&&!viewAs;
+const myMember=()=>viewAs?members.find(m=>m.name===viewAs):members.find(m=>(m.email||'').toLowerCase()===userEmail);
+const FN_URL='https://europe-central2-maysternia-sich.cloudfunctions.net/crm-morning';
 const canManage=()=>isOwner()||((myMember()||{}).roles||[]).includes('manager');
 /* Owner sees everything; managers: orders + own tasks; masters: own tasks only. */
 const allowedViews=()=>isOwner()?['zayavky','moi','etapy','analityka']:canManage()?['zayavky','moi']:['moi'];
@@ -444,6 +472,7 @@ const mainTask=o=>tasks(o).find(t=>t.k!=='design')||null;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
 const isPending=(o,k)=>!!doneOf(o,k)&&!!(o.doneBy||{})[k]&&!(o.conf||{})[k];
 function pendings(){return orders.filter(o=>o.status!=='cancel').flatMap(o=>ALL.filter(s=>isPending(o,s[0])).map(s=>({o,s,k:s[0],date:doneOf(o,s[0]),by:(o.doneBy||{})[s[0]]}))).filter(p=>isOwner()||me==='*'||mgr(p.o)===me)}
+const ro=()=>{if(!viewAs)return false;toast('Це перегляд очима '+viewAs+' — зміни вимкнені');return true};
 const permMsg=e=>e&&e.code==='permission-denied'?'Немає прав на зміну':'Не вдалося зберегти, спробуйте ще раз';
 
 /* ---------- list ---------- */
@@ -488,6 +517,7 @@ function myTasks(){return orders.flatMap(tasks).filter(t=>me==='*'||t.owner===me
 function renderMine(){
   const ns=team();
   $('#mePick').hidden=!isOwner();
+  {const h=$('#asHint'),m=isOwner()&&members.find(x=>x.name===me&&(x.email||'').toLowerCase()!==OWNER);h.hidden=!m;if(m)h.innerHTML=`<button type="button" data-as="${esc(m.name)}">Відкрити CRM так, як бачить ${esc(m.name)}, і перевірити сповіщення →</button>`}
   $('#mePick').innerHTML=ns.map(n=>`<button class="chip" type="button" data-me="${esc(n)}" aria-pressed="${me===n}">${esc(n)}</button>`).join('')+`<button class="chip" type="button" data-me="*" aria-pressed="${me==='*'}">Усі задачі</button><button class="chip" type="button" data-me="-" aria-pressed="${me==='-'}">Не призначені</button>`;
   if(!me){$('#mHead').textContent='Хто ви?';$('#mine').innerHTML=`<p class="empty">${ns.length?'Оберіть себе вгорі — покажу ваші задачі.':'Спершу додайте людей у «Команда» і позначте, хто за що відповідає.'}</p>`;return}
   const a=myTasks().sort((x,y)=>(x.answered-y.answered)||(y.overdue-x.overdue)||(y.late-x.late)||y.d-x.d),open=a.filter(t=>!t.answered).length;
@@ -564,12 +594,12 @@ function renderAll(){
   renderBoard();renderList();renderStats();renderMine();renderBanner();
 }
 /* ---------- quick answers ---------- */
-async function answer(id,k,yes){const o=orders.find(x=>x.id===id);if(!o||!db)return;const t=today(),u={['ans.'+k]:t,upd:new Date().toISOString()};
+async function answer(id,k,yes){if(ro())return;const o=orders.find(x=>x.id===id);if(!o||!db)return;const t=today(),u={['ans.'+k]:t,upd:new Date().toISOString()};
   if(yes&&k==='invoice'){const inp=document.querySelector(`[data-amt="${CSS.escape(id)}"]`),a=inp?+inp.value:+o.amount;if(!(a>0)){toast('Спершу вкажіть суму рахунку');inp&&inp.focus();return}u.amount=a}
   if(yes){u['done.'+k]=t;u['doneBy.'+k]=userEmail;if(canManage()){u['conf.'+k]=true;if(k==='back')u.status='done'}}
   else if((o.lastNo||{})[k]!==t){u['misses.'+k]=((o.misses||{})[k]||0)+1;u['lastNo.'+k]=t}
   try{await updateDoc(oref(id),u);toast(yes?SK[k][1]+' — '+fd(t)+(canManage()?'':' · чекає підтвердження менеджера'):'Відмічено: ще ні')}catch(e){toast(permMsg(e))}}
-async function confirmStep(id,k,ok){const o=orders.find(x=>x.id===id);if(!o)return;const u={upd:new Date().toISOString()};
+async function confirmStep(id,k,ok){if(ro())return;const o=orders.find(x=>x.id===id);if(!o)return;const u={upd:new Date().toISOString()};
   if(ok){u['conf.'+k]=true;u['confBy.'+k]=userEmail;if(k==='back')u.status='done'}
   else{u['done.'+k]=deleteField();u['doneBy.'+k]=deleteField();u['ans.'+k]=deleteField();u['rej.'+k]=((o.rej||{})[k]||0)+1;if(k==='back'&&o.status==='done')u.status='active'}
   try{await updateDoc(oref(id),u);toast(ok?'Підтверджено':'Повернуто виконавцю')}catch(e){toast(permMsg(e))}}
@@ -622,7 +652,7 @@ function openOrder(o){
   $('#sheet').hidden=false;document.body.style.overflow='hidden';
   if(!o)setTimeout(()=>$('#f-client').focus(),50);
 }
-function closeSheets(){$('#sheet').hidden=true;$('#teamSheet').hidden=true;document.body.style.overflow='';edit=null}
+function closeSheets(){$('#sheet').hidden=true;$('#teamSheet').hidden=true;$('#pvSheet').hidden=true;document.body.style.overflow='';edit=null}
 function setStatus(k){if(draft.status!==k){draft.status=k;draft.statusAt=today()}drawStatus()}
 $('#sheet').addEventListener('click',e=>{
   if(e.target===e.currentTarget||e.target.closest('[data-close]'))return closeSheets();
@@ -637,7 +667,7 @@ $('#f-route').addEventListener('change',e=>{const c=e.target.closest('input[type
   if(c.checked===!need)delete draft.skip[k];else draft.skip[k]=c.checked;drawRoute()});
 let descT=0;$('#f-desc').addEventListener('input',()=>{clearTimeout(descT);descT=setTimeout(()=>{if($('#sheet').hidden)return;readForm();drawServ();drawRoute()},400)});
 $('#frm').addEventListener('submit',async e=>{
-  e.preventDefault();if(!db)return toast('Немає зв’язку з базою');
+  e.preventDefault();if(ro())return;if(!db)return toast('Немає зв’язку з базою');
   readForm();
   if(draft.done.back&&draft.status==='active')draft.status='done';
   draft.upd=new Date().toISOString();draft.v=2;
@@ -648,11 +678,11 @@ $('#frm').addEventListener('submit',async e=>{
   btn.disabled=false;
 });
 $('#del').addEventListener('click',async e=>{
-  const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно видалити?';return}
+  if(ro())return;const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно видалити?';return}
   try{await deleteDoc(oref(edit.id));toast('Заявку видалено');closeSheets()}catch{toast('Не вдалося видалити')}
 });
 /* ---------- team ---------- */
-function drawTeam(){$('#tmList').innerHTML=members.map((m,i)=>`<div class="mem"><div class="mh"><b>${esc(m.name)}</b><span class="mute">${esc(m.email||'без email')}</span>${isOwner()?`<button class="del" type="button" data-rm="${i}">Прибрати</button>`:''}</div><div class="seg">${ROLES.map(r=>`<button type="button" data-role="${i}|${r[0]}" aria-pressed="${(m.roles||[]).includes(r[0])}">${r[1]}</button>`).join('')}</div></div>`).join('')||'<p class="mute">Поки нікого.</p>';$('#tmForm').hidden=!isOwner()}
+function drawTeam(){$('#tmList').innerHTML=members.map((m,i)=>`<div class="mem"><div class="mh"><b>${esc(m.name)}</b><span class="mute">${esc(m.email||'без email')}</span>${realOwner()&&m.email!==OWNER?`<button class="asb" type="button" data-as="${esc(m.name)}">Як бачить</button>`:''}${isOwner()?`<button class="del" type="button" data-rm="${i}">Прибрати</button>`:''}</div><div class="seg">${ROLES.map(r=>`<button type="button" data-role="${i}|${r[0]}" aria-pressed="${(m.roles||[]).includes(r[0])}">${r[1]}</button>`).join('')}</div></div>`).join('')||'<p class="mute">Поки нікого.</p>';$('#tmForm').hidden=!isOwner()}
 async function syncAdmins(prev,next){const em=l=>new Set(l.map(m=>(m.email||'').trim().toLowerCase()).filter(e=>e&&e!==OWNER));const a=em(prev),b=em(next),bt=writeBatch(fs);let n=0;
   for(const e of b){const m=next.find(x=>(x.email||'').trim().toLowerCase()===e)||{},roles=m.roles||[];bt.set(doc(fs,'admins',e),{name:m.name||'',roles,manager:roles.includes('manager'),steps:[...new Set(roles.flatMap(r=>ROLE_STEPS[r]||[]))],updated:new Date().toISOString()});n++}
   for(const e of a)if(!b.has(e)){bt.delete(doc(fs,'admins',e));n++}
@@ -671,13 +701,13 @@ document.addEventListener('click',e=>{
   const n=e.target.closest('[data-no]');if(n)return answer(n.dataset.no,n.dataset.k,false);
   const cf=e.target.closest('[data-conf]');if(cf)return confirmStep(cf.dataset.conf,cf.dataset.k,true);
   const rj=e.target.closest('[data-rej]');if(rj){if(!rj.dataset.sure){rj.dataset.sure=1;rj.textContent='Точно повернути?';return}return confirmStep(rj.dataset.rej,rj.dataset.k,false)}
-  const w=e.target.closest('[data-why]');if(w){updateDoc(oref(w.dataset.why),{['why.'+w.dataset.k]:w.dataset.w}).catch(err=>toast(permMsg(err)));return}
+  const w=e.target.closest('[data-why]');if(w){if(ro())return;updateDoc(oref(w.dataset.why),{['why.'+w.dataset.k]:w.dataset.w}).catch(err=>toast(permMsg(err)));return}
   const c=e.target.closest('.card');if(c){const o=orders.find(x=>x.id===c.dataset.id);if(o)openOrder(o);return}
   const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;renderList();return}
   const mp=e.target.closest('[data-me]');if(mp&&isOwner()){me=mp.dataset.me;try{localStorage.setItem('sich-me',me)}catch{};renderMine();renderBanner();return}
   const s=e.target.closest('[data-col]');if(s){location.hash='etapy';setTimeout(()=>document.getElementById('col-'+s.dataset.col)?.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'}),60)}});
-document.addEventListener('change',async e=>{const fx=e.target.closest('[data-fix]');if(fx&&fx.value){try{await updateDoc(oref(fx.dataset.fix),{['done.'+fx.dataset.k]:fx.value,['conf.'+fx.dataset.k]:true,['confBy.'+fx.dataset.k]:userEmail,upd:new Date().toISOString()});toast('Дату виправлено й підтверджено')}catch(err){toast(permMsg(err))}return}
-  const d=e.target.closest('[data-due]');if(!d||!db)return;
+document.addEventListener('change',async e=>{const fx=e.target.closest('[data-fix]');if(fx&&fx.value){if(ro()){fx.value=fx.defaultValue;return}try{await updateDoc(oref(fx.dataset.fix),{['done.'+fx.dataset.k]:fx.value,['conf.'+fx.dataset.k]:true,['confBy.'+fx.dataset.k]:userEmail,upd:new Date().toISOString()});toast('Дату виправлено й підтверджено')}catch(err){toast(permMsg(err))}return}
+  const d=e.target.closest('[data-due]');if(!d||!db)return;if(ro()){d.value=d.defaultValue;return}
   try{await updateDoc(oref(d.dataset.due),{['due.'+d.dataset.k]:d.value,upd:new Date().toISOString()});toast(d.value?'Термін: '+fd(d.value):'Термін прибрано')}catch(err){toast(permMsg(err))}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 $('#add').onclick=()=>openOrder(null);
@@ -686,6 +716,47 @@ const VIEWS=['zayavky','moi','etapy','analityka'];
 function applyNav(){const ok=allowedViews();document.querySelectorAll('.tabs a,.bnav a').forEach(a=>{a.hidden=!ok.includes(a.getAttribute('href').slice(1))});const bn=$('.bnav');if(bn)bn.style.gridTemplateColumns=`repeat(${ok.length},minmax(0,1fr))`;bn&&(bn.hidden=ok.length<2)}
 function route(){applyNav();const h=location.hash.slice(1),ok=allowedViews(),v=ok.includes(h)?h:ok[0];for(const x of VIEWS)document.getElementById('v-'+x).hidden=x!==v;document.querySelectorAll('.tabs a,.bnav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('#add').hidden=!canManage()||(v!=='zayavky'&&v!=='etapy');$('#teamBtn').hidden=!isOwner();renderBanner()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();renderAll();
+/* ---------- owner: look at the CRM as a team member ---------- */
+const roleNames=m=>(m.roles||[]).map(r=>(ROLES.find(x=>x[0]===r)||[r,r])[1]);
+async function loadToks(){try{const q=await getDocs(collection(fs,'tokens'));toks=q.docs.map(d=>({id:d.id,...d.data()}))}catch{toks=null}return toks}
+const devOf=m=>toks?toks.filter(t=>String(t.email||'').toLowerCase()===String(m.email||'').toLowerCase()):null;
+const devName=ua=>/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'пристрій';
+function drawAs(){const b=$('#asBar');if(!viewAs){b.hidden=true;return}const m=members.find(x=>x.name===viewAs)||{},rn=roleNames(m),dv=devOf(m);
+  b.innerHTML=`<div class="wrap"><span class="who">Ви бачите CRM як <b>${esc(viewAs)}</b><small>${rn.length?esc(rn.join(', ')):'ролей немає — задачі не падають'} · ${dv==null?'сповіщення: перевіряю…':dv.length?'сповіщення увімкнені':'сповіщення не увімкнені'} · зміни вимкнені</small></span><button class="solid" type="button" data-pv>Що прийде зранку</button><button type="button" data-asx>Вийти з перегляду</button></div>`;b.hidden=false}
+async function enterAs(name){if(!realOwner()||!members.some(m=>m.name===name))return;if(!viewAs)meBack=me;viewAs=name;me=name;closeSheets();drawAs();{const pb=$('#pushBar');if(pb)pb.hidden=true}
+  if(location.hash!=='#moi')location.hash='moi';else{route();renderAll()}scrollTo(0,0);await loadToks();drawAs()}
+function exitAs(){if(!viewAs)return;viewAs='';me=meBack||'*';closeSheets();drawAs();route();renderAll();drawPush();toast('Ви знову бачите CRM як власник')}
+/* Same digest the morning function builds: unanswered tasks, late first, plus pending confirmations for managers. */
+function digestFor(name){
+  const ts=orders.flatMap(tasks).filter(t=>t.owner===name&&!t.answered).map(t=>({...t,bad:t.late||t.overdue})).sort((a,b)=>(b.bad-a.bad)||b.d-a.d);
+  const pc=orders.filter(o=>o.status!=='cancel'&&mgr(o)===name).reduce((n,o)=>n+ALL.filter(s=>isPending(o,s[0])).length,0);
+  if(!ts.length&&!pc)return{ts,pc,L:[]};
+  const L=[{title:`Доброго ранку, ${name}! Задач: ${ts.length}`+(pc?`, на підтвердження: ${pc}`:''),body:ts.slice(0,4).map(t=>`№${t.o.n} ${t.title}${t.bad?' ⚠':''}`).join(' · ')||'Відкрийте «Мої задачі»'}];
+  for(const t of ts.slice(0,5))L.push({title:`№${t.o.n} · ${t.q}`,body:`${t.o.client||'Без імені'}${t.o.model?' · '+t.o.model:''} — чекає ${t.d} дн.`,yes:'Так — '+t.yes.toLowerCase()});
+  return{ts,pc,L}}
+async function openPreview(){const name=viewAs;if(!name)return;const m=members.find(x=>x.name===name)||{};
+  $('#pvT').textContent='Що прийде '+name+' о 10:00';$('#pvBody').innerHTML='<p class="note">Завантажую…</p>';$('#pvSheet').hidden=false;document.body.style.overflow='hidden';
+  if(toks==null)await loadToks();
+  const dv=devOf(m),{ts,pc,L}=digestFor(name),rn=roleNames(m),mine=devOf({email:userEmail})||[];
+  const st=[];
+  if(!rn.length)st.push(`<div class="pvst bad"><b>${esc(name)}: немає жодної ролі.</b> Задачі не падають, тож і сповіщень не буде. Призначте ролі в «Команда».</div>`);
+  if(!m.email)st.push(`<div class="pvst bad"><b>Немає email.</b> Без нього ${esc(name)} не зможе увійти й отримувати сповіщення.</div>`);
+  else if(dv==null)st.push('<div class="pvst bad">Не вдалося перевірити пристрої.</div>');
+  else if(!dv.length)st.push(`<div class="pvst bad"><b>Сповіщення не увімкнені.</b> На телефоні ${esc(name)} ще не натиснули «Увімкнути» — зранку нічого не прийде. Треба відкрити «Заявки» з іконки на робочому столі й увімкнути сповіщення.</div>`);
+  else st.push(`<div class="pvst ok"><b>Сповіщення увімкнені:</b> ${dv.map(t=>esc(devName(t.ua||''))+(t.updated?' (з '+fd(String(t.updated).slice(0,10))+')':'')).join(', ')}.</div>`);
+  const list=L.length?`<div class="pvl">${L.map(n=>`<div class="nt"><img src="icon-192.png" alt=""><div class="h"><span>Заявки</span><span>10:00</span></div><b>${esc(n.title)}</b><p>${esc(n.body)}</p>${n.yes?`<div class="act"><span>${esc(n.yes)}</span><span>Відкрити</span></div>`:''}</div>`).join('')}</div>`
+    :`<p class="note" style="font-size:15px;margin-top:14px">${esc(name)}: зараз немає невідмічених задач — зранку сповіщення не буде.</p>`;
+  $('#pvBody').innerHTML=st.join('')+list+`<p class="note">Так виглядатиме ранкове сповіщення, якщо до 10:00 нічого не зміниться. Задачі, вже відмічені сьогодні, не приходять. ${ts.length>5?`У пуші — 5 найтерміновіших задач із ${ts.length}, решта в «Мої задачі». `:''}Кнопка «Так» у сповіщенні одразу ставить дату.</p>`+
+    (mine.length?`<button class="save pvsend" type="button" data-pvsend>Надіслати ці сповіщення мені на телефон</button><p class="note">Прийдуть на ваш телефон з позначкою [${esc(name)}]. Кнопка «Так» у тестовому сповіщенні нічого не відмічає.</p>`:`<p class="note">Щоб отримати ці сповіщення на свій телефон для перевірки, увімкніть сповіщення у «Заявках» на своєму телефоні.</p>`)}
+async function sendPreview(btn){const m=members.find(x=>x.name===viewAs);if(!m||!m.email)return;btn.disabled=true;btn.textContent='Надсилаю…';
+  try{const u=auth.currentUser,tk=u&&await u.getIdToken();const r=await fetch(FN_URL+'?as='+encodeURIComponent(m.email.toLowerCase()),{headers:{Authorization:'Bearer '+tk}});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||r.status);toast(j.sent?`Надіслано на ваш телефон: ${j.messages} сповіщ.`:'Не вдалося доставити — перевірте, що сповіщення на телефоні увімкнені')}
+  catch(e){toast('Не вдалося надіслати: '+(e.message||e))}btn.disabled=false;btn.textContent='Надіслати ці сповіщення мені на телефон'}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-as]');if(a){enterAs(a.dataset.as);return}
+  if(e.target.closest('[data-asx]'))return exitAs();
+  if(e.target.closest('[data-pv]'))return openPreview();
+  const sb=e.target.closest('[data-pvsend]');if(sb)return sendPreview(sb)});
+$('#pvSheet').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('[data-close]'))closeSheets()});
 /* ---------- push notifications ---------- */
 const VAPID='BHIdvqAAmVgJo6CYuh6Q6lzbMTcX8MlalAKWy8X9XZiFnOGckWDbF-z-hjFrkUUrHH4OZ3NIPPA-S_gf9Kfvhs8';
 let pushOk=null;
@@ -700,11 +771,11 @@ async function drawPush(){const b=$('#pushBar');if(!b)return;if(!db){b.hidden=tr
   if(Notification.permission==='granted'){b.hidden=true;try{await saveToken()}catch{}return}
   if(Notification.permission==='denied'){b.innerHTML='<img src="icon-192.png" alt=""><p>Сповіщення заблоковані в налаштуваннях телефона. Дозвольте їх для «Заявки», щоб щоранку отримувати свої задачі.</p>';b.hidden=false;return}
   b.innerHTML='<img src="icon-192.png" alt=""><p>Щоранку — сповіщення з вашими задачами. Натиснули «Так» прямо в сповіщенні — дата стоїть.</p><button class="ib" type="button" data-push>Увімкнути</button>';b.hidden=false}
-document.addEventListener('click',async e=>{if(!e.target.closest('[data-push]'))return;
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-push]'))return;if(ro())return;
   try{const p=await Notification.requestPermission();if(p==='granted'){await saveToken();toast('Сповіщення увімкнено')}else toast('Сповіщення не дозволено')}catch(err){toast('Не вдалося увімкнути сповіщення')}drawPush()});
 // "Так" pressed in a notification: ?yes=<orderId>|<step>
 let pendingYes=null;try{const q=new URLSearchParams(location.search).get('yes');if(q){pendingYes=q;history.replaceState(null,'',location.pathname+location.hash)}}catch{}
-function applyPendingYes(){if(!pendingYes||!orders.length)return;const [id,k]=pendingYes.split('|');pendingYes=null;const o=orders.find(x=>x.id===id);
+function applyPendingYes(){if(!pendingYes||!orders.length)return;const [id,k]=pendingYes.split('|');pendingYes=null;if(id==='preview'){toast('Це тестове сповіщення — у людини ця кнопка одразу відмітить крок');return}const o=orders.find(x=>x.id===id);
   if(o&&tasks(o).some(t=>t.k===k&&!doneOf(o,k)))answer(id,k,true);else toast('Цю задачу вже відмічено')}
 /* ---------- auth + data ---------- */
 function startData(){
@@ -715,7 +786,7 @@ function startData(){
     sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();applyPendingYes();if(!drawPush.done){drawPush.done=1;drawPush()}
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
   unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[]})):[];
-    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(!isOwner()){me=mine?mine.name:''}else if(!me){me=mine?mine.name:'*'}if(me){try{localStorage.setItem('sich-me',me)}catch{}}
+    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(viewAs){if(members.some(m=>m.name===viewAs))me=viewAs;else{viewAs='';me=meBack||'*'}}else{if(!isOwner()){me=mine?mine.name:''}else if(!me){me=mine?mine.name:'*'}if(me){try{localStorage.setItem('sich-me',me)}catch{}}}drawAs();
     if(!$('#teamSheet').hidden)drawTeam();renderAll();route()},()=>{}));
 }
 function stopData(){drawPush.done=0;unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
@@ -774,12 +845,12 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261212-1';
+const BUILD='20261215-1';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
     const h=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text(),m=/const BUILD='([^']+)'/.exec(h);
-    if(m&&m[1]!==BUILD){const busy=!$('#sheet').hidden||!$('#teamSheet').hidden;
+    if(m&&m[1]!==BUILD){const busy=!$('#sheet').hidden||!$('#teamSheet').hidden||!$('#pvSheet').hidden||!!viewAs;
       if(!busy){location.reload();return}
       let b=$('#updBar');if(!b){b=document.createElement('button');b.id='updBar';b.type='button';b.textContent='Є нова версія — оновити';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:95;min-height:48px;padding:0 18px;border:0;border-radius:99px;background:var(--gold);color:#15171a;font-weight:800;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.35)';b.onclick=()=>location.reload();document.body.appendChild(b)}}}
   catch{}finally{updBusy=false}}
