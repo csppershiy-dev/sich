@@ -686,7 +686,8 @@ function openOrder(o){
   const set=(id,v)=>$(id).value=v??'';
   set('#f-date',draft.date);set('#f-amount',draft.amount);set('#f-client',draft.client);set('#f-contact',draft.contact);set('#f-model',draft.model);set('#f-desc',draft.desc);set('#f-notes',(draft.notes||'').startsWith(draft.statusNote||'')?(draft.notes||''):[draft.statusNote,draft.notes].filter(Boolean).join('\n'));
   {const mns=members.filter(m=>(m.roles||[]).includes('manager')).map(m=>m.name),ik=intakers().map(m=>m.name).join(', ');
-   const empty=(!o&&!canManage())||(o&&o.intake==='wait')?'Не призначено — приймуть: '+(ik||'менеджери'):roleOwner('manager')?'Авто: '+roleOwner('manager'):'Не вказано';
+   const myN=(myMember()||{}).name,iIn=!isOwner()&&intakers().some(m=>m.name===myN);
+   const empty=!o?(iIn?'Я — '+myN:'Не призначено — приймуть: '+(ik||'менеджери')):o.intake==='wait'?'Не призначено — приймуть: '+(ik||'менеджери'):roleOwner('manager')?'Авто: '+roleOwner('manager'):'Не вказано';
    $('#f-manager').innerHTML=sel(mns,draft.manager,empty)}
   drawHist(o);
   $('#f-links').innerHTML=contactLinks(draft.contact);
@@ -717,7 +718,9 @@ $('#frm').addEventListener('submit',async e=>{
   draft.upd=new Date().toISOString();draft.v=2;
   const isNew=!draft.id,id=draft.id||('o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const body={...draft};delete body.id;delete body._autoRecv;
-  if(isNew){body.createdBy=userEmail;body.createdAt=draft.upd;if(!body.manager&&!canManage())body.intake='wait';body.hist=[logE('Створив(ла) заявку'+(body.intake==='wait'?' — чекає менеджера':''))]}
+  if(isNew){body.createdBy=userEmail;body.createdAt=draft.upd;
+    /* No manager chosen: a person who takes new orders keeps it; anyone else's order waits for them to take it. */
+    if(!body.manager){const myN=(myMember()||{}).name;if(!isOwner()&&intakers().some(m=>m.name===myN))body.manager=myN;else body.intake='wait'}body.hist=[logE('Створив(ла) заявку'+(body.intake==='wait'?' — чекає менеджера':''))]}
   else{if(edit&&edit.intake==='wait'&&body.manager){body.intake='ok';body.acceptedBy=userEmail;body.acceptedAt=draft.upd}
     const ch=edit?diffFields(edit,body):[];body.hist=[...((edit&&edit.hist)||[]),...(ch.length?[{at:draft.upd,by:userEmail,f:ch}]:[])].slice(-80)}
   const btn=e.submitter||$('.save');btn.disabled=true;
@@ -909,7 +912,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261215-2';
+const BUILD='20261215-3';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
