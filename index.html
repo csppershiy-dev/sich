@@ -64,6 +64,10 @@ p{margin:0 0 12px;max-width:66ch}
 .stages{list-style:none;margin:0 0 26px;padding:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:s}
 .stages li{counter-increment:s;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:6px 12px}
 .stages li::before{content:counter(s) " ";color:var(--gold)}
+.howto{list-style:none;margin:0 0 26px;padding:0;counter-reset:s;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.howto li{counter-increment:s;position:relative;border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 44px;font-size:14px;line-height:1.45;color:var(--mute)}
+.howto li::before{content:counter(s);position:absolute;left:15px;top:12px;font-weight:700;color:var(--gold)}
+.howto b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px}
 .lbl{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:8px}
@@ -346,7 +350,7 @@ html{scroll-padding-top:76px}
   <p class="lead">Відновлюємо та змінюємо покриття зброї. Оберіть вид покриття, щоб побачити деталі та ціни.</p>
   <div style="margin-top:26px">
   <div class="tiles">
-        <a class="tile" href="#oxide"><div class="img m-oxide"></div><div class="body"><h3>Оксидування</h3><p>Гаряче воронування: глянцеве, сатинове, матове</p><div class="go"><b>від 6 000 ₴</b><span>Детальніше →</span></div></div></a>
+        <a class="tile" href="#oxide"><div class="img m-oxide"></div><div class="body"><h3>Оксидування</h3><p>Гаряче воронування: глибокий чорний колір і захист від корозії</p><div class="go"><b>від 6 000 ₴</b><span>Детальніше →</span></div></div></a>
         <a class="tile" href="#cerakote"><div class="img m-cera"></div><div class="body"><h3>Cerakote</h3><p>Полімер-керамічне покриття, будь-який колір, дрібні деталі</p><div class="go"><b>від 6 000 ₴</b><span>Детальніше →</span></div></div></a>
         <a class="tile" href="#gold"><div class="img m-gold"></div><div class="body"><h3>Золочення 24K</h3><p>Гальванічне золото з дзеркальною поліровкою</p><div class="go"><b>від 7 000 ₴</b><span>Детальніше →</span></div></div></a>
       </div>
@@ -413,14 +417,23 @@ html{scroll-padding-top:76px}
 <!-- ОКСИДУВАННЯ -->
 <section class="view band" id="v-oxide"><div class="wrap">
   <a class="back" href="#coatings">← Покриття</a>
-  <div class="dhead"><div><h1>Оксидування</h1><p>Гаряче оксидування (воронування) дає сталі глибокий чорний колір і захищає її від корозії. Обирайте фінішну фактуру — від дзеркального блиску до матової.</p></div><div class="sw m-oxide"></div></div>
-  <p class="lbl">До вартості входить</p>
-  <ol class="stages"><li>Розбирання</li><li>Чистка</li><li>Обробка металу</li><li>Знежирення</li><li>Оксидування</li><li>Повторна чистка</li><li>Збирання</li></ol>
+  <div class="dhead"><div><h1>Оксидування</h1><p>Гаряче оксидування (воронування) дає сталі глибокий чорний колір і захищає її від корозії. Це не фарба поверх металу: чорний шар утворюється в самій сталі, тому не відшаровується і не тріскається.</p></div><div class="sw m-oxide"></div></div>
+  <p class="lbl">Що входить у роботу</p>
+  <ol class="howto">
+    <li><b>Розбирання</b>Розбираємо зброю до окремих деталей, щоб обробити кожну повністю.</li>
+    <li><b>Чистка</b>Прибираємо нагар, старе мастило й бруд.</li>
+    <li><b>Зняття покриття</b>Знімаємо старе оксидування, іржу й сліди зносу до чистого металу.</li>
+    <li><b>Знежирення</b>Ретельно знежирюємо деталі: будь-яка пляма жиру дасть пляму на покритті.</li>
+    <li><b>Підготовка до оксидування</b>Готуємо поверхню й деталі до гарячої ванни.</li>
+    <li><b>Гаряче оксидування</b>Деталі витримуємо в гарячому розчині: на поверхні сталі утворюється рівний чорний оксидний шар.</li>
+    <li><b>Полірування</b>Доводимо поверхню до рівного глибокого блиску.</li>
+    <li><b>Чистка</b>Змиваємо залишки розчину й захищаємо метал мастилом.</li>
+    <li><b>Збирання</b>Збираємо, перевіряємо роботу механізмів і віддаємо.</li>
+  </ol>
   <div class="cards">
-    <article class="card"><span class="chip m-oxide"></span><h3>Глянцеве</h3><p>Метал полірується до дзеркала перед оксидуванням. Глибокий чорний блиск, класичний вигляд.</p><div class="meta"><span>Ціна<b>від 6 000 ₴</b></span></div></article>
-    <article class="card"><span class="chip" style="background:repeating-linear-gradient(90deg,#2a3038 0 2px,#1d2228 2px 4px)"></span><h3>Сатинове</h3><p>Тонке шліфування в одному напрямку. М’який стриманий полиск.</p><div class="meta"><span>Ціна<b>від 6 000 ₴</b></span></div></article>
-    <article class="card"><span class="chip" style="background:#23272c radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0/4px 4px"></span><h3>Матове</h3><p>Піскоструминна обробка перед оксидуванням. Без відблисків.</p><div class="meta"><span>Ціна<b>від 6 000 ₴</b></span></div></article>
+    <article class="card main"><span class="chip m-oxide"></span><h3>Гаряче оксидування</h3><p>Весь метал: затвор, рама й дрібні деталі. Ціна залежить від моделі та стану металу.</p><div class="meta"><span>Ціна<b>від 6 000 ₴</b></span></div></article>
   </div>
+  <p class="note">Оксидується лише сталь. Полімерну раму й пластикові деталі можна пофарбувати Cerakote.</p>
   <div class="cta"><p>Надішліть фото зброї — назвемо точну ціну та термін.</p><a href="#order-oxide">Оформити замовлення</a></div>
 </div></section>
 
@@ -595,7 +608,7 @@ const MODELS=[
  {id:'fort19',n:'Форт-19',thumb:'img/k-fort19.jpg?v=2',img:'img/fort19.jpg?v=1',lab:'img/fort19-lab.png?v=1',ready:true,poly:true,nogrip:true,zones:{slide:[[414,144],[900,144],[900,211],[414,211]]},area:{slide:8}},
  {id:'fort20',n:'Форт-20',thumb:'img/k-fort20.jpg?v=2',img:'img/fort20.jpg?v=1',lab:'img/fort20-lab.png?v=1',ready:true,poly:true,nogrip:true,zones:{slide:[[384,100],[884,100],[884,180],[384,180]]},area:{slide:8}}];
 const PARTS=[{k:'slide',id:1,n:'Верхня рама (затвор)',s:'Затвор'},{k:'frame',id:2,n:'Нижня рама',s:'Рама'},{k:'grip',id:3,n:'Рукоятка',s:'Рукоятка'},{k:'small',id:4,n:'Дрібні деталі',s:'Дрібні деталі'}];
-const OX=[{id:'oxg',n:'Глянець',d:'Класичний глибокий блиск',c:'#15181d'},{id:'oxs',n:'Сатин',d:'М’який напівблиск',c:'#2a2e34'},{id:'oxm',n:'Мат',d:'Без відблисків',c:'#3a3d42'}];
+const OX=[{id:'oxg',n:'Гаряче оксидування',d:'Глибокий чорний колір, рівний блиск',c:'#15181d'}];
 const GOLDC='linear-gradient(135deg,#fff3c4,#d6a640 45%,#7a5413)';
 const GV=[{id:'acc',n:'Дрібні деталі',d:'Курок, спуск, запобіжник, затворна затримка, целик, мушка, гвинти',p:['small']},{id:'frames',n:'Золочення рам',d:'Затворна й нижня рама; ціна залежить від розміру рами',p:['slide','frame']},{id:'full',n:'Рами й дрібні деталі',d:'Обидва пакети разом — увесь метал у золоті',p:['slide','frame','small']}];
 /* Cerakote: беремо весь каталог із розділу Cerakote на цій же сторінці */
@@ -628,7 +641,7 @@ function lut(id){
     L[l*3]=Math.min(255,r);L[l*3+1]=Math.min(255,g);L[l*3+2]=Math.min(255,b);}
   return LUT[id]=L;
 }
-const finName=id=>id==='orig'?'Заводський пластик':id==='gold'?'Золото 24K':id.startsWith('ox')?'Оксидування, '+OX.find(o=>o.id===id).n.toLowerCase():'Cerakote '+cera(id)[0]+' '+cera(id)[1];
+const finName=id=>id==='orig'?'Заводський пластик':id==='gold'?'Золото 24K':id.startsWith('ox')?'Оксидування':'Cerakote '+cera(id)[0]+' '+cera(id)[1];
 const isLight=id=>id==='gold'||(id.startsWith('c:')&&(()=>{const c=hex(cera(id)[2]);return c[0]*.3+c[1]*.59+c[2]*.11>120;})());
 
 /* ---- візерунки гравіювання: малюються білим у локальних координатах зони ---- */
@@ -768,7 +781,7 @@ function engrave(d){
 function caption(){const f=st.fin,md=curModel()||{},pf=md.poly&&f.frame==='orig',ks=pf?['slide','small']:['slide','frame','small'],m=ks.map(k=>f[k]);let s;
   const go=f.grip==='orig'||md.nogrip;
   if(m.every(x=>x===m[0])&&go)s=m[0]==='oxg'?'Заводський вигляд':finName(m[0]);
-  else s=PARTS.filter(p=>!(p.k==='grip'&&go)&&!(p.k==='frame'&&pf)).map(p=>p.s+': '+finName(f[p.k]).replace('Оксидування, ','оксид ').replace('Cerakote ','')).join(' · ');
+  else s=PARTS.filter(p=>!(p.k==='grip'&&go)&&!(p.k==='frame'&&pf)).map(p=>p.s+': '+finName(f[p.k]).replace('Оксидування','оксид').replace('Cerakote ','')).join(' · ');
   return s+(st.pat!=='none'?' · '+PATS.find(p=>p.id===st.pat).n:'');}
 
 /* ---- інтерфейс ---- */
