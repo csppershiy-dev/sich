@@ -94,6 +94,7 @@ button{cursor:pointer}
 .mtask .chk input{width:22px;height:22px;accent-color:#2e8f57;flex:none}.mtask .chk small{margin-left:auto;color:var(--mute);font-size:12px}
 .mtask .chk input:checked+span{color:var(--mute);text-decoration:line-through}
 .mtask .chk label.lock{color:var(--mute)}
+.plb{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;padding:0 10px 0 0;cursor:pointer;white-space:nowrap}
 .ask{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:light-dark(#fff3cd,#3a3216);font-size:14px;line-height:1.35}
 .stg .ops{margin:6px 0 0;font-size:13px;color:var(--mute);line-height:1.5}.stg .ops s{color:var(--mute)}.stg .ops b{color:var(--ink);font-weight:600}
 .stg .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.stg .undo{min-height:34px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink)}
@@ -445,7 +446,7 @@ const ROLE_STEPS={ship:['received','back'],docs:['letter'],design:['design'],mas
 const nameBy=e=>(members.find(m=>(m.email||'').toLowerCase()===e)||{}).name||e||'';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-try{me=localStorage.getItem('sich-me')||''}catch{}
+/* whose tasks the owner looks at is not remembered between visits: he always starts on his own */
 
 /* ---------- model ---------- */
 const ST={active:['Активна','#d2562b'],pause:['Пауза','#737a85'],done:['Виконана','#2e8f57'],cancel:['Скасована','#9a9ea5']};
@@ -611,8 +612,9 @@ function renderBanner(){
   if(wc&&location.hash!=='#moi'){b.className='plashka';b.hidden=false;b.innerHTML=`<div class="wrap"><span><b>${wc===1?'Нова заявка':'Нових заявок: '+wc}</b> — прийміть у роботу${open||od?` · ще ${open} не відмічено`:''}.</span><a href="#moi">Прийняти →</a></div>`;return}
   if(!open&&!od&&!pc||location.hash==='#moi'){b.hidden=true;return}
   b.className='plashka'+(od?'':' soft');b.hidden=false;
-  const who=me==='*'?'Команда':me==='-'?'Без відповідального':esc(me)+', у тебе';
-  b.innerHTML=`<div class="wrap"><span><b>${who}:</b> ${[open?open+' заявок не відмічено сьогодні':'',od?od+' прострочено':'',pc?pc+' на підтвердження':''].filter(Boolean).join(' · ')}.</span><a href="#moi">Відмітити →</a></div>`;
+  const own=(myMember()||{}).name||'',other=isOwner()&&me!==own;
+  const who=me==='*'?'Задачі команди':me==='-'?'Без відповідального':other?'Задачі — '+esc(me):esc(me)+', у тебе';
+  b.innerHTML=`<div class="wrap"><span><b>${who}:</b> ${[open?open+' заявок не відмічено сьогодні':'',od?od+' прострочено':'',pc?pc+' на підтвердження':''].filter(Boolean).join(' · ')}.</span>${other&&own?`<button class="plb" type="button" data-me="${esc(own)}">До моїх</button>`:''}<a href="#moi">${other?'Відкрити':'Відмітити'} →</a></div>`;
 }
 /* ---------- board ---------- */
 function renderBoard(){
@@ -840,7 +842,7 @@ document.addEventListener('click',e=>{
   const w=e.target.closest('[data-why]');if(w){if(ro())return;updateDoc(oref(w.dataset.why),{['why.'+w.dataset.k]:w.dataset.w}).catch(err=>toast(permMsg(err)));return}
   const c=e.target.closest('.card');if(c){const o=orders.find(x=>x.id===c.dataset.id);if(o)openOrder(o);return}
   const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;renderList();return}
-  const mp=e.target.closest('[data-me]');if(mp&&isOwner()){me=mp.dataset.me;try{localStorage.setItem('sich-me',me)}catch{};renderMine();renderBanner();return}
+  const mp=e.target.closest('[data-me]');if(mp&&isOwner()){me=mp.dataset.me;renderMine();renderBanner();return}
   const s=e.target.closest('[data-col]');if(s){location.hash='etapy';setTimeout(()=>document.getElementById('col-'+s.dataset.col)?.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'}),60)}});
 document.addEventListener('change',async e=>{const ch=e.target.closest('[data-chk]');if(ch){const[id,k,i]=ch.dataset.chk.split('|'),o=orders.find(x=>x.id===id);if(!o)return;
     const u={['chk.'+k+'.'+i]:ch.checked?today():deleteField()};if(ch.checked&&!(o.took||{})[k])u['took.'+k]=today();if(!await mUpd(id,u))ch.checked=!ch.checked;return}
@@ -938,7 +940,7 @@ function startData(){
     sync.textContent=`${innerWidth<600?'':userEmail+' · '}${orders.length} заявок · ${new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}`;renderAll();liveCard();applyPendingYes();if(!drawPush.done){drawPush.done=1;drawPush()}
   },err=>{clearTimeout(timer);if(err&&err.code==='permission-denied')denied();else sync.textContent='Зв’язок з базою втрачено — оновіть сторінку'}));
   unsubs.push(onSnapshot(doc(fs,'config','team'),s=>{teamLoaded=true;const d=s.data()||{};members=Array.isArray(d.members)?d.members.filter(m=>m&&m.name).map(m=>({name:String(m.name),email:String(m.email||''),roles:Array.isArray(m.roles)?m.roles.map(String):[],sees:Array.isArray(m.sees)?m.sees.map(String):[]})):[];
-    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(viewAs){if(members.some(m=>m.name===viewAs))me=viewAs;else{viewAs='';me=meBack||'*'}}else{if(!isOwner()){me=mine?mine.name:''}else if(!me){me=mine?mine.name:'*'}if(me){try{localStorage.setItem('sich-me',me)}catch{}}}drawAs();
+    const mine=members.find(m=>(m.email||'').toLowerCase()===userEmail);if(viewAs){if(members.some(m=>m.name===viewAs))me=viewAs;else{viewAs='';me=meBack||'*'}}else{if(!isOwner()){me=mine?mine.name:''}else if(!me){me=mine?mine.name:'*'}}drawAs();
     if(!$('#teamSheet').hidden)drawTeam();renderAll();route()},()=>{}));
 }
 function stopData(){drawPush.done=0;unsubs.forEach(u=>{try{u()}catch{}});unsubs=[];orders=[];members=[];db=null;teamLoaded=false;renderAll()}
@@ -997,7 +999,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261217-1';
+const BUILD='20261217-2';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
