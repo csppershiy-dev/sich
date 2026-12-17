@@ -356,7 +356,7 @@ textarea.in{min-height:84px;resize:vertical}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .seg button{min-height:40px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;font-size:14px;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--s,var(--ink));border-color:var(--s,var(--ink));color:#fff}
+.seg button[aria-pressed=true]{background:var(--s,var(--ink));border-color:var(--s,var(--ink));color:var(--sc,var(--bg));font-weight:700}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:14px}
 .links a{color:var(--goldi);font-weight:700}
 .rt{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
@@ -730,7 +730,7 @@ function setVia(v){readForm();const was=viaOf(draft);draft.via=v;
   if(v==='shop'){for(const k of VIA_STEPS)draft.skip[k]=true;if(!draft.done.received){draft.done.received=today();(draft.conf??={}).received=true;draft._autoRecv=1}}
   else{for(const k of VIA_STEPS)delete draft.skip[k];if(was==='shop'&&draft._autoRecv){delete draft.done.received;delete draft._autoRecv}}
   drawVia();drawRoute()}
-function drawStatus(){$('#f-status').innerHTML=Object.entries(ST).map(([k,v])=>`<button type="button" data-st="${k}" style="--s:${v[1]}" aria-pressed="${draft.status===k}">${v[0]}</button>`).join('')}
+function drawStatus(){$('#f-status').innerHTML=Object.entries(ST).map(([k,v])=>`<button type="button" data-st="${k}" style="--s:${v[1]};--sc:#fff" aria-pressed="${draft.status===k}">${v[0]}</button>`).join('')}
 function drawServ(){const cur=tags(draft);$('#f-serv').innerHTML=SERV.map(s=>`<button type="button" data-sv="${s[0]}" aria-pressed="${cur.includes(s[0])}">${s[0]}</button>`).join('')}
 function readServ(){const svs=[...document.querySelectorAll('#f-serv [aria-pressed=true]')].map(b=>b.dataset.sv);const prev=(draft.service||'').split(/\s*[,+]\s*/).filter(x=>x&&!SERV.some(s=>s[1].test(x)));draft.service=[...svs,...prev].join(', ')}
 function readForm(){
@@ -997,7 +997,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261215-6';
+const BUILD='20261217-1';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
