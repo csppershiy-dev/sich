@@ -636,7 +636,11 @@ const MODELS=[
  {id:'fort14',n:'Форт-14',thumb:'img/k-fort14.jpg?v=2',img:'img/fort14.jpg?v=1',lab:'img/fort14-lab.png?v=2',ready:true,zones:{slide:[[364,128],[1060,128],[1090,210],[364,210]],frame:[[364,238],[815,238],[815,288],[364,288]]},area:{slide:9,frame:3}},
  {id:'fort17',n:'Форт-17',thumb:'img/k-fort17.jpg?v=2',img:'img/fort17.jpg?v=1',lab:'img/fort17-lab.png?v=1',ready:true,poly:true,nogrip:true,zones:{slide:[[308,131],[854,131],[854,215],[308,215]]},area:{slide:9}},
  {id:'fort19',n:'Форт-19',thumb:'img/k-fort19.jpg?v=2',img:'img/fort19.jpg?v=1',lab:'img/fort19-lab.png?v=1',ready:true,poly:true,nogrip:true,zones:{slide:[[414,144],[900,144],[900,211],[414,211]]},area:{slide:8}},
- {id:'fort20',n:'Форт-20',thumb:'img/k-fort20.jpg?v=2',img:'img/fort20.jpg?v=1',lab:'img/fort20-lab.png?v=1',ready:true,poly:true,nogrip:true,zones:{slide:[[384,100],[884,100],[884,180],[384,180]]},area:{slide:8}}];
+ {id:'fort20',n:'Форт-20',thumb:'img/k-fort20.jpg?v=2',img:'img/fort20.jpg?v=1',lab:'img/fort20-lab.png?v=1',ready:true,poly:true,nogrip:true,zones:{slide:[[384,100],[884,100],[884,180],[384,180]]},area:{slide:8}},
+ {id:'pm',n:'ПМ',thumb:'img/k-pm.jpg?v=1',img:'img/pm.jpg?v=1',lab:'img/pm-lab.png?v=1',ready:true,zones:{slide:[[340,190],[925,190],[925,295],[340,295]],frame:[[360,338],[900,338],[900,385],[360,385]]},area:{slide:7,frame:3}},
+ {id:'tt',n:'ТТ',thumb:'img/k-tt.jpg?v=1',img:'img/tt.jpg?v=1',lab:'img/tt-lab.png?v=1',ready:true,zones:{slide:[[380,180],[1180,180],[1180,275],[380,275]],frame:[[370,312],[800,312],[800,380],[370,380]]},area:{slide:12,frame:5}},
+ {id:'aps',n:'АПС',thumb:'img/k-aps.jpg?v=1',img:'img/aps.jpg?v=1',lab:'img/aps-lab.png?v=1',ready:true,zones:{slide:[[350,205],[1085,205],[1085,290],[350,290]],frame:[[360,310],[1040,310],[1040,352],[360,352]]},area:{slide:14,frame:6}},
+ {id:'psm',n:'ПСМ',thumb:'img/k-psm.jpg?v=1',img:'img/psm.jpg?v=1',lab:'img/psm-lab.png?v=1',ready:true,zones:{slide:[[150,235],[1035,235],[1035,345],[150,345]],frame:[[760,385],[1380,385],[1380,450],[760,450]]},area:{slide:10,frame:4}}];
 const PARTS=[{k:'slide',id:1,n:'Верхня рама (затвор)',s:'Затвор'},{k:'frame',id:2,n:'Нижня рама',s:'Рама'},{k:'grip',id:3,n:'Рукоятка',s:'Рукоятка'},{k:'small',id:4,n:'Дрібні деталі',s:'Дрібні деталі'}];
 const OX=[{id:'oxg',n:'Гаряче оксидування',d:'Глибокий чорний колір, рівний блиск',c:'#15181d'}];
 const GOLDC='linear-gradient(135deg,#fff3c4,#d6a640 45%,#7a5413)';
@@ -778,9 +782,10 @@ async function load(m){
 }
 function render(original){
   if(!LUM)return;
-  const d=OUT.data,L=[null];PARTS.forEach(p=>L[p.id]=lut(st.fin[p.k]));
+  const d=OUT.data,L=[null],RAW=[true];PARTS.forEach(p=>{L[p.id]=lut(st.fin[p.k]);RAW[p.id]=st.fin[p.k]==='orig'||(st.fin[p.k]==='oxg'&&!st.oxSel);});
+  RAW[5]=true;
   for(let i=0,p=0;i<W*H;i++,p+=4){const k=LAB[i];
-    if(original||k===0||k===5){d[p]=SRC[p];d[p+1]=SRC[p+1];d[p+2]=SRC[p+2];}
+    if(original||RAW[k]){ /* untouched parts keep the photo as it is: factory finish until oxidising is chosen, the red bakelite grips of a ПМ */d[p]=SRC[p];d[p+1]=SRC[p+1];d[p+2]=SRC[p+2];}
     else{const T=L[k],l=LUM[i]*3;
       if(EDGE[i]){const a=Math.min(1,Math.max(0,(LUM[i]-110)/120)),q=1-a;d[p]=T[l]*q+SRC[p]*a;d[p+1]=T[l+1]*q+SRC[p+1]*a;d[p+2]=T[l+2]*q+SRC[p+2]*a;}
       else{d[p]=T[l];d[p+1]=T[l+1];d[p+2]=T[l+2];}}
