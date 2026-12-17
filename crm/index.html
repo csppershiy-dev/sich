@@ -56,7 +56,6 @@ button{cursor:pointer}
     <h1>Заявки майстерні<small id="sync">Підключаємося…</small></h1>
     <nav class="tabs" aria-label="Розділи"><a href="#zayavky">Заявки</a><a href="#moi">Мої задачі</a><a href="#etapy">Етапи</a><a href="#analityka">Аналітика</a></nav>
     <button class="ghost" id="teamBtn" type="button">Команда</button>
-    <button class="ghost" id="outBtn" type="button" title="Вийти">Вийти</button>
   </div>
 </header>
 <nav class="bnav" aria-label="Розділи">
@@ -95,6 +94,9 @@ button{cursor:pointer}
 .mtask .chk input:checked+span{color:var(--mute);text-decoration:line-through}
 .mtask .chk label.lock{color:var(--mute)}
 .plb{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;padding:0 10px 0 0;cursor:pointer;white-space:nowrap}
+.outRow{margin:36px 0 8px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:13px;color:var(--mute)}
+.outRow button{border:0;background:none;padding:6px 0;font:inherit;font-weight:600;color:var(--mute);text-decoration:underline;cursor:pointer}
+.outRow button.sure{color:var(--red)}
 .ask{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:light-dark(#fff3cd,#3a3216);font-size:14px;line-height:1.35}
 .stg .ops{margin:6px 0 0;font-size:13px;color:var(--mute);line-height:1.5}.stg .ops s{color:var(--mute)}.stg .ops b{color:var(--ink);font-weight:600}
 .stg .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.stg .undo{min-height:34px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink)}
@@ -274,13 +276,14 @@ button{cursor:pointer}
 <section id="v-moi" class="view" hidden>
   <div class="wrap mine">
     <h2 id="mHead">Мої задачі</h2>
-    <p class="sub">Щоранку пройдіть список: «Так» — етап закрито, дата стоїть, заявка йде далі. «Ще ні» — заявка лишається у вас, день рахується.</p>
+    <p class="sub">Щоранку пройдіть список: «Так» — етап закрито, дата ставиться сама, заявка йде далі. Не встигаєте — натисніть «Примітка» і коротко напишіть, що заважає.</p>
     <div class="inst" id="pushBar" hidden style="margin:0 0 12px"></div>
     <div class="chips" id="mePick" role="group" aria-label="Хто я"></div>
     <p class="ashint" id="asHint" hidden></p>
     <div class="chips peek" id="peekPick" role="group" aria-label="Чиї задачі" hidden></div>
     <div class="kpis mystats" id="myStats" hidden></div>
     <div class="tasks" id="mine"></div>
+    <p class="outRow"><button type="button" id="outBtn">Вийти з акаунта</button><span id="outWho"></span></p>
   </div>
 </section>
 
@@ -999,7 +1002,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261217-2';
+const BUILD='20261217-3';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
@@ -1044,7 +1047,10 @@ $('#gForgot').onclick=async()=>{const [em]=creds();if(!em){$('#gMsg').textConten
 $('#gVerOk').onclick=async()=>{const u=auth.currentUser;if(!u)return;try{await u.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);userEmail=(auth.currentUser.email||'').toLowerCase();gateView('checking','Перевіряємо доступ…');startData()}else $('#gMsg').textContent='Пошту ще не підтверджено. Відкрийте посилання з листа (перевірте «Спам»), потім натисніть ще раз.'}catch{$('#gMsg').textContent='Не вдалося перевірити. Спробуйте ще раз.'}};
 $('#gVerRe').onclick=async()=>{try{await sendEmailVerification(auth.currentUser);$('#gMsg').textContent='Лист надіслано ще раз на '+auth.currentUser.email+'.'}catch(err){$('#gMsg').textContent=pwErr(err&&err.code)}};
 $('#gOut').onclick=()=>signOut(auth);
-$('#outBtn').onclick=()=>signOut(auth);
+/* logout lives at the bottom of «Мої задачі» and asks twice, so it can't be hit by accident */
+$('#outBtn').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){signOut(auth);return}
+  b.dataset.sure=1;b.classList.add('sure');b.textContent='Точно вийти? Натисніть ще раз';$('#outWho').textContent=userEmail||'';
+  clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.sure;b.classList.remove('sure');b.textContent='Вийти з акаунта';$('#outWho').textContent=''},5000)};
 onAuthStateChanged(auth,u=>{stopData();
   if(!u){userEmail='';gateIdle();return}
   userEmail=(u.email||'').toLowerCase();
