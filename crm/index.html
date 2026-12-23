@@ -88,6 +88,16 @@ button{cursor:pointer}
 .nt b{font-size:14px;line-height:1.3}.nt p{margin:0;font-size:14px;line-height:1.35;color:var(--ink)}
 .nt .act{grid-column:2;display:flex;gap:8px;margin-top:4px}.nt .act span{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700;background:var(--bg)}
 .pvsend{width:100%;margin-top:14px}
+.mlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:0}
+.mlist li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:40px;padding:6px 0;font-size:15px;border-bottom:1px solid var(--line)}
+.mlist li small{margin-left:auto;color:var(--mute);font-size:12px}
+.mlist li.ok span{color:var(--mute)}.mlist li.wait{color:var(--mute)}
+.mlist li.now{font-weight:700;background:color-mix(in srgb,var(--gold) 12%,transparent);margin:2px -8px;padding:8px;border-radius:10px;border:0}
+.mlist li.now .yn,.mlist li.now .nobox{flex:1 0 100%;margin:4px 0 0}
+.mlist .nobox p{margin:0 0 6px;font-size:13px;font-weight:600}
+.mlist .iundo{min-height:30px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 8px;font-size:12px;font-weight:700;color:var(--ink)}
+.mno{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:light-dark(#fde2e1,#3a1d1c);font-size:14px;line-height:1.35}
+.stg .ops.wide{grid-column:1/-1;color:var(--ink);font-size:15px}
 .mtask .chk{display:grid;gap:2px;margin:6px 0 0}
 .mtask .chk label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;border-bottom:1px solid var(--line)}
 .mtask .chk input{width:22px;height:22px;accent-color:#2e8f57;flex:none}.mtask .chk small{margin-left:auto;color:var(--mute);font-size:12px}
@@ -276,7 +286,7 @@ button{cursor:pointer}
 <section id="v-moi" class="view" hidden>
   <div class="wrap mine">
     <h2 id="mHead">Мої задачі</h2>
-    <p class="sub">Щоранку пройдіть список: «Так» — етап закрито, дата ставиться сама, заявка йде далі. Не встигаєте — натисніть «Примітка» і коротко напишіть, що заважає.</p>
+    <p class="sub">Щоранку пройдіть список: «Так» — етап закрито, дата ставиться сама, заявка йде далі. Майстер закриває пункти по черзі: «Зроблено» або «Не зроблено» з причиною — наступний пункт відкривається, лише коли закрито попередній. Не встигаєте — натисніть «Примітка» і коротко напишіть, що заважає.</p>
     <div class="inst" id="pushBar" hidden style="margin:0 0 12px"></div>
     <div class="chips" id="mePick" role="group" aria-label="Хто я"></div>
     <p class="ashint" id="asHint" hidden></p>
@@ -445,7 +455,7 @@ const mySees=()=>((myMember()||{}).sees||[]).filter(n=>n!==me&&members.some(m=>m
 let peek='';
 /* Owner sees everything; managers: orders + own tasks; masters: own tasks only. */
 const allowedViews=()=>isOwner()?['zayavky','moi','etapy','analityka']:(canManage()||canCreate()||mySees().length)?['zayavky','moi']:['moi'];
-const ROLE_STEPS={ship:['received','back'],docs:['letter'],design:['design'],master:['m1','m2','m3'],laser:['laser'],coat:['cera','gold'],manager:['letterSent','shipped','received','invoice','paid','back']};
+const ROLE_STEPS={ship:['received','back'],docs:['letter'],design:['design'],master:['m1','m2','m3',...['m1','m2','m3'].flatMap(k=>['razb','clean1','prep','engr','prep2','ox','cleanA','asm','cleanZ','all'].map(i=>k+'_'+i))],laser:['laser'],coat:['cera','gold'],manager:['letterSent','shipped','received','invoice','paid','back']};
 const nameBy=e=>(members.find(m=>(m.email||'').toLowerCase()===e)||{}).name||e||'';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -509,18 +519,37 @@ function masterPlan(o){const t=tags(o),paint=t.includes('Фарбування'),
 const designOk=o=>!stepOn(o,DESIGN)||!!doneOf(o,'design');
 const isM=k=>k==='m1'||k==='m2'||k==='m3';
 const chkOf=(o,k)=>((o.chk||{})[k]||{});
+/* Master items are closed one at a time, in order, with «Зроблено» / «Не зроблено». Each closed item is its own date in done (m1_razb…); old ticks in chk still count. */
+MI.all='Робота майстра';
+const itKey=(k,i)=>k+'_'+i;
+const mItems=(o,k)=>{const it=masterPlan(o)[k]||[];return it.length?it:['all']};
+const itDone=(o,k,i)=>(o.done||{})[itKey(k,i)]||chkOf(o,k)[i]||'';
+const nextIt=(o,k)=>mItems(o,k).find(i=>!itDone(o,k,i));
+const hasRole=r=>((myMember()||{}).roles||[]).includes(r);
+const canActM=(o,k)=>canManage()||hasRole('master')||ownerOf(o,SK[k])===((myMember()||{}).name||me);
+const mStart=(o,k)=>{let st=(o.took||{})[k]||'';for(const i of mItems(o,k)){const d=itDone(o,k,i);if(d&&(!st||d<st))st=d}return st};
+/* Last «Не зроблено» reason, while nothing was closed after it. */
+const mNo=(o,k)=>{const n=(o.lastNo||{})[k],w=(o.why||{})[k];if(!n||!w)return null;for(const i of mItems(o,k)){const d=itDone(o,k,i);if(d&&d>n)return null}return{n,w}};
+function mList(o,k,act){const its=mItems(o,k),nx=nextIt(o,k),c=current(o),cur=!!c&&c[0]===k,id=esc(o.id),no=mNo(o,k),
+    undoI=canManage()&&!doneOf(o,k)?[...its].reverse().find(i=>(o.done||{})[itKey(k,i)]):'';
+  return `<ol class="mlist">${its.map(i=>{const d=itDone(o,k,i),by=(o.doneBy||{})[itKey(k,i)];
+    if(d)return `<li class="ok"><span>✓ ${esc(MI[i])}</span><small>${fd(d)}${by?' · '+esc(nameBy(by)):''}</small>${i===undoI?`<button class="iundo" type="button" data-iundo="${id}|${k}|${i}">↩</button>`:''}</li>`;
+    if(i!==nx||!cur)return `<li class="wait"><span>${esc(MI[i])}</span>${cur?'<small>після попереднього</small>':''}</li>`;
+    if(i==='engr'&&!designOk(o))return `<li class="now"><span>${esc(MI[i])}</span><small>чекаємо затвердження дизайну</small></li>`;
+    return `<li class="now"><span>${esc(MI[i])}</span>${act?`<div class="yn"><button class="yes" type="button" data-iyes="${id}|${k}|${i}">Зроблено</button><button class="no" type="button" data-ino="${id}|${k}|${i}">Не зроблено</button></div>
+      <div class="nobox" data-nobox="${id}|${k}" hidden><p>Чому не зроблено? Оберіть або напишіть:</p><div class="whys">${WHYS.filter(w=>w!=='Інше').map(w=>`<button type="button" data-nowhy="${id}|${k}|${i}|${esc(w)}">${esc(w)}</button>`).join('')}</div><div class="cmr"><input class="in" data-noi="${id}|${k}" placeholder="Своя причина" maxlength="200"><button type="button" data-nosend="${id}|${k}|${i}">Зберегти</button></div></div>`:'<small>зараз</small>'}</li>`}).join('')}</ol>${no?`<p class="mno">Не зроблено ${fd(no.n)}: ${esc(no.w)}</p>`:''}`}
 /* Who has to accept the work: the next person in the chain for the master, the order's manager otherwise. */
 function receiverOf(o,k){if(isM(k)){const i=STEPS.findIndex(s=>s[0]===k);for(const s of STEPS.slice(i+1)){if(!stepOn(o,s))continue;if(['laser','cera','gold'].includes(s[0]))return ownerOf(o,s)||mgr(o);if(isM(s[0]))continue;break}return ownerOf(o,SK.back)||mgr(o)}return mgr(o)}
 /* The only date anyone can take back: the last step marked on the route (and the design, until engraving starts). */
 function lastDone(o){const c=current({...o,status:'active'}),idx=c?STEPS.indexOf(c):STEPS.length;for(let i=idx-1;i>=0;i--){const s=STEPS[i];if(stepOn(o,s)&&doneOf(o,s[0]))return s[0]}return ''}
-const canUndo=(o,k)=>{if(!doneOf(o,k))return false;if(k==='design'){if(doneOf(o,'laser')||chkOf(o,'m1').engr)return false}else if(lastDone(o)!==k)return false;return canManage()||((o.doneBy||{})[k]===userEmail&&!(o.conf||{})[k])};
+const canUndo=(o,k)=>{if(!doneOf(o,k))return false;if(k==='design'){if(doneOf(o,'laser')||itDone(o,'m1','engr'))return false}else if(lastDone(o)!==k)return false;return canManage()||((o.doneBy||{})[k]===userEmail&&!(o.conf||{})[k])};
 const notesOf=(o,k)=>Object.values(o.cm||{}).filter(c=>c.k===k&&!c.sys);
-const lastAct=(o,k)=>{let d=(o.took||{})[k]||'';for(const v of Object.values(chkOf(o,k)))if(v>d)d=v;for(const c of Object.values(o.cm||{}))if(c.k===k&&c.at&&c.at.slice(0,10)>d)d=c.at.slice(0,10);return d};
+const lastAct=(o,k)=>{let d=(o.took||{})[k]||'';for(const i of mItems(o,k)){const v=itDone(o,k,i);if(v>d)d=v}if((o.lastNo||{})[k]>d)d=o.lastNo[k];for(const c of Object.values(o.cm||{}))if(c.k===k&&c.at&&c.at.slice(0,10)>d)d=c.at.slice(0,10);return d};
 const stepOn=(o,s)=>{const v=(o.skip||{})[s[0]];return v===true?false:v===false?true:needs(o,s)};
 const doneOf=(o,k)=>(o.done||{})[k]||'';
 function current(o){if(o.status!=='active')return null;for(const s of STEPS)if(stepOn(o,s)&&!doneOf(o,s[0]))return s;return null}
 function prevDone(o,k){let last=o.date||'';for(const s of STEPS){if(s[0]===k)break;if(stepOn(o,s)&&doneOf(o,s[0]))last=doneOf(o,s[0])>last?doneOf(o,s[0]):last}return last}
-const ownerOf=(o,s)=>s[4]==='manager'?mgr(o):s[4]==='ship'?(roleOwner('ship')||mgr(o)):s[4]==='coat'?(roleOwner('coat')||roleOwner('ship')||mgr(o)):roleOwner(s[4]);
+const ownerOf=(o,s)=>s[4]==='manager'?mgr(o):s[4]==='ship'?(roleOwner('ship')||mgr(o)):s[4]==='coat'?(roleOwner('coat')||roleOwner('ship')||mgr(o)):s[4]==='master'?(roleOwner('master')||mgr(o)):roleOwner(s[4]);
 function mk(o,s,since){const k=s[0],t=today(),due=(o.due||{})[k]||'',d=span(since,t)??0;
   const la=isM(k)?lastAct(o,k):'',idle=isM(k)?span(la||since,t)??0:0,noteToday=notesOf(o,k).some(c=>(c.at||'').slice(0,10)===t);
   return{o,k,s,title:s[1],q:s[2],yes:s[3],owner:ownerOf(o,s),since,d,late:d>s[5],due,overdue:!!due&&due<t,answered:(o.ans||{})[k]===t||(isM(k)&&la===t)||noteToday,noteToday,blocked:k==='laser'&&!designOk(o),misses:(o.misses||{})[k]||0,why:(o.why||{})[k]||'',took:(o.took||{})[k]||'',idle}}
@@ -571,14 +600,12 @@ function drawMyStats(open){const b=$('#myStats');if(!me||me==='*'||me==='-'){b.h
   const K=[[R.now,'у роботі зараз'],[R.late,'довше норми / прострочено',R.late>0],[R.todo,'не відмічено сьогодні',R.todo>0],[R.done,'закрито за 30 днів'],[pct,'вчасно (у межах норми)'],[R.d.length?r1(avg(R.d)):'—','сер. днів на кроці'],[R.miss,'приміток'],[R.rej,'повернуто менеджером',R.rej>0]];
   b.innerHTML=K.map(x=>`<div class="kpi${x[2]?' warnk':''}"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join('');b.hidden=false}
 function myTasks(){const who=peek==='*'?[me,...mySees()]:peek&&mySees().includes(peek)?[peek]:[me];return orders.flatMap(tasks).filter(t=>me==='*'||(me==='-'?!t.owner:who.includes(t.owner)))}
-function mTask(t){const o=t.o,id=esc(o.id),k=t.k,items=masterPlan(o)[k]||[],ck=chkOf(o,k),left=items.filter(i=>!ck[i]),rc=receiverOf(o,k);
+function mTask(t){const o=t.o,id=esc(o.id),k=t.k,its=mItems(o,k),n=its.filter(i=>itDone(o,k,i)).length,rc=receiverOf(o,k),act=canActM(o,k)&&!(peek&&t.owner!==me&&!canManage());
   const cms=Object.entries(o.cm||{}).map(([cid,c])=>({cid,...c})).filter(c=>c.k===k).sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,3);
-  const state=t.took?`у роботі з ${fd(t.took)}${t.idle>=2?` · <b class="bad">без змін ${dw(t.idle)}</b>`:''}`:`чекає ${dw(t.d)} — ще не взяли`,ask=t.took?t.idle>=3&&!t.noteToday:t.d>=2&&!t.noteToday;
-  return `<div class="task mtask ${t.idle>=3||(!t.took&&t.d>=2)?'bad':t.took?'ok':'nod'}"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">№${esc(o.n)} · ${esc(t.title)}</span><span class="amt mute">${items.length-left.length}/${items.length}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}${o.desc?' — '+esc(o.desc):''}</div><div class="r4"><span>${state}</span>${peek||me==='*'?`<span>${esc(t.owner||'не призначено')}</span>`:''}</div></button>
-  <div class="chk">${items.map(i=>{const lock=i==='engr'&&!designOk(o)&&!ck[i];return `<label class="${lock?'lock':''}"><input type="checkbox" data-chk="${id}|${k}|${i}" ${ck[i]?'checked':''} ${lock?'disabled':''}><span>${esc(MI[i])}${lock?' — чекаємо затвердження дизайну':''}</span>${ck[i]?`<small>${fd(ck[i])}</small>`:''}</label>`}).join('')}</div>
-  <div class="yn">${t.took?`<button class="yes" type="button" data-give="${id}" data-k="${k}" data-left="${left.length}">Віддав${rc?' — '+esc(rc):''}</button>${items.length-left.length===0?`<button class="no" type="button" data-untake="${id}" data-k="${k}">↩ Не взяв</button>`:''}`:`<button class="yes" type="button" data-took="${id}" data-k="${k}">Взяв у роботу</button>`}</div>
-  ${ask?`<p class="ask">${t.took?'Кілька днів без змін — напишіть, що заважає.':'Виріб чекає — напишіть, чому ще не взяли.'}</p>`:''}
-  <div class="cmr"><input class="in" data-cmi="${id}|${k}" placeholder="Примітка: що зроблено, що заважає" maxlength="300"><button type="button" data-cm="${id}|${k}">Додати</button><button type="button" class="prob" data-cmp="${id}|${k}">Є проблема</button></div>
+  const state=n?`зроблено ${n} з ${its.length}${t.idle>=2?` · <b class="bad">без змін ${dw(t.idle)}</b>`:''}`:`чекає ${dw(t.d)} — ще не почали`;
+  return `<div class="task mtask ${t.idle>=3||(!n&&t.d>=2)?'bad':n?'ok':'nod'}"><button class="card" type="button" data-id="${id}"><div class="r1"><span class="tt">№${esc(o.n)} · ${esc(t.title)}</span><span class="amt mute">${n}/${its.length}</span></div><div class="cl">${esc(o.client||'Без імені')}${o.model?' · '+esc(o.model):''}${o.desc?' — '+esc(o.desc):''}</div><div class="r4"><span>${state}</span>${peek||me==='*'?`<span>${esc(t.owner||'не призначено')}</span>`:''}</div></button>
+  ${mList(o,k,act)}
+  ${rc?`<p class="note">Коли останній пункт «Зроблено» — виріб іде далі: ${esc(rc)}.</p>`:''}
   ${cms.length?`<div class="cml">${cms.map(c=>`<p class="${c.p?'p':''}">${esc(fdt(c.at))} · <b>${esc(nameBy(c.by))}</b>${c.p?' · проблема':''}: ${esc(c.t)}</p>`).join('')}</div>`:''}</div>`}
 function renderMine(){
   const ns=team();
@@ -645,8 +672,8 @@ function renderStats(){
   $('#sStages').innerHTML=rows([['Крок'],['Закрито','n'],['Сер. днів','n'],['Від отримання','n'],['Зараз','n'],['Найдовше','n'],['Приміток','n']],sr.map(x=>`<tr class="${x===worst?'hot':''}"><td>${x.s[1]}</td><td class="n">${x.n}</td><td class="n">${r1(x.a)}</td><td class="n">${r1(x.fr)}</td><td class="n">${x.now}</td><td class="n">${x.max==null?'—':dw(x.max)}</td><td class="n">${x.miss}</td></tr>`));
   $('#sLead').textContent=lead.length?`Від заявки до відправки клієнту в середньому ${dw(avg(lead))} (${lead.length} заявок). «Сер. днів» — від попереднього кроку, «Від отримання» — від дня, коли виріб прийшов.`:'«Сер. днів» — від попереднього кроку, «Від отримання» — від дня, коли виріб прийшов у майстерню.';
   $('#sGap').textContent='«Приміток» — скільки разів пояснювали, чому крок затримується (разом зі старими «ще ні»).';
-  {const q=[],w=[];for(const o of orders)for(const k of ['m1','m2','m3']){const tk=(o.took||{})[k];if(!tk)continue;const a=span(prevDone(o,k),tk);if(a!=null)q.push(a);const d=doneOf(o,k);if(d){const b=span(tk,d);if(b!=null)w.push(b)}}
-   $('#sMast').textContent=q.length?`Майстер: виріб чекає, поки візьмуть у роботу, у середньому ${r1(avg(q))} дн.; робота від «взяв» до «віддав» — ${w.length?r1(avg(w))+' дн.':'ще немає закритих'} (${w.length} шт.).`:'Майстер: дані «взяв / віддав» з’являться, щойно майстер почне відмічати.'}
+  {const q=[],w=[];for(const o of orders)for(const k of ['m1','m2','m3']){const tk=mStart(o,k);if(!tk)continue;const a=span(prevDone(o,k),tk);if(a!=null)q.push(a);const d=doneOf(o,k);if(d){const b=span(tk,d);if(b!=null)w.push(b)}}
+   $('#sMast').textContent=q.length?`Майстер: виріб чекає до першого закритого пункту в середньому ${r1(avg(q))} дн.; робота від першого до останнього пункту — ${w.length?r1(avg(w))+' дн.':'ще немає закритих'} (${w.length} шт.).`:'Майстер: дані з’являться, щойно майстер почне відмічати пункти.'}
   $('#sHead').textContent=worst?`Найдовше триває крок «${worst.s[1].toLowerCase()}» — у середньому ${dw(worst.a)}`:'Аналітика майстерні';
   const mans=[...new Set([...members.filter(m=>(m.roles||[]).includes('manager')).map(m=>m.name),...orders.map(mgr)])];
   const mr=mans.map(m=>{const a=orders.filter(o=>mgr(o)===m);if(!a.length)return null;const tt=a.flatMap(tasks).filter(x=>x.s[4]==='manager'),ld=a.filter(o=>doneOf(o,'back')).map(o=>span(o.date,doneOf(o,'back')));
@@ -685,13 +712,33 @@ async function confirmStep(id,k,ok,why){if(ro())return;const o=orders.find(x=>x.
   else{u['done.'+k]=deleteField();u['doneBy.'+k]=deleteField();u['ans.'+k]=deleteField();u['rej.'+k]=((o.rej||{})[k]||0)+1;if(k==='back'&&o.status==='done')u.status='active'}
   u.hist=arrayUnion(logE(ok?(isM(k)?'Прийняв(ла) від майстра: ':'Підтвердив(ла): ')+SK[k][1]:`Не прийняв(ла) «${SK[k][1]}» від ${nameBy((o.doneBy||{})[k])}${why?': '+why:''}`));
   try{await updateDoc(oref(id),u);toast(ok?(isM(k)?'Прийнято':'Підтверджено'):'Повернуто — виконавцю прийде сповіщення');if(!ok)fnCall({op:'rejected',id,k}).catch(()=>{})}catch(e){toast(permMsg(e))}}
-/* Master: take an item, tick checklist items, comment, flag a problem. */
+/* Master item «Зроблено»: only the next open item of the current stage. The last item closes the stage and passes the order on. */
+async function itemYes(id,k,i){if(ro())return;const o=orders.find(x=>x.id===id);if(!o||!db)return;
+  const c=current(o);if(!c||c[0]!==k)return toast('Спершу треба закрити попередній етап');
+  if(nextIt(o,k)!==i)return toast('Спершу закрийте попередній пункт');
+  if(i==='engr'&&!designOk(o))return toast('Спершу клієнт має затвердити дизайн');
+  const t=today(),its=mItems(o,k),last=its.indexOf(i)===its.length-1,u={upd:new Date().toISOString(),['ans.'+k]:t};
+  u['done.'+itKey(k,i)]=t;u['doneBy.'+itKey(k,i)]=userEmail;
+  if(last){u['done.'+k]=t;u['doneBy.'+k]=userEmail;if(canManage())u['conf.'+k]=true}
+  if(canManage())u.hist=arrayUnion(logE(`Зроблено: ${MI[i]} (${SK[k][1].toLowerCase()})`+(last?' — етап закрито':'')));
+  try{await updateDoc(oref(id),u);toast(last?(canManage()?SK[k][1]+' — закрито':`Етап закрито — чекає, поки прийме ${receiverOf(o,k)||'менеджер'}`):'Зроблено: '+MI[i])}catch(e){toast(permMsg(e))}}
+/* «Не зроблено»: a reason is required. It goes where everyone may write (why / lastNo / misses); managers also leave a note. */
+async function itemNo(id,k,i,why){if(ro())return;why=String(why||'').trim();if(!why){toast('Напишіть причину');return}const o=orders.find(x=>x.id===id);if(!o||!db)return;
+  const t=today(),lab=MI[i]||SK[k][1],u={upd:new Date().toISOString(),['why.'+k]:(lab+' — '+why).slice(0,300),['lastNo.'+k]:t,['ans.'+k]:t};
+  if((o.lastNo||{})[k]!==t)u['misses.'+k]=((o.misses||{})[k]||0)+1;
+  if(canManage()){const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);u['cm.'+cid]={at:new Date().toISOString(),by:userEmail,t:`Не зроблено «${lab}»: ${why}`.slice(0,300),k,p:false}}
+  try{await updateDoc(oref(id),u);toast('Причину записано — побачить менеджер')}catch(e){toast(permMsg(e))}}
+/* Manager takes back the last closed item of an open stage. */
+async function itemUndo(id,k,i){if(ro())return;if(!canManage())return toast('Скасувати може менеджер');const o=orders.find(x=>x.id===id);if(!o)return;
+  return mUpd(id,{['done.'+itKey(k,i)]:deleteField(),['doneBy.'+itKey(k,i)]:deleteField(),hist:arrayUnion(logE(`Скасував(ла): ${MI[i]} (${SK[k][1].toLowerCase()})`))},'Скасовано: '+MI[i])}
+/* Master: comment, flag a problem. */
 async function mUpd(id,u,msg){if(ro())return false;try{await updateDoc(oref(id),{...u,upd:new Date().toISOString()});if(msg)toast(msg);return true}catch(e){toast(permMsg(e));return false}}
 async function addNote(id,k,t){const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   return mUpd(id,{['cm.'+cid]:{at:new Date().toISOString(),by:userEmail,t:String(t).slice(0,300),k,p:false}},'Примітку додано')}
 /* Take back the last marked step. Managers log it in the history; others leave a note (they cannot write the history). */
 async function undoStep(id,k){if(ro())return;const o=orders.find(x=>x.id===id);if(!o||!canUndo(o,k))return toast('Цей крок уже не можна скасувати');
   const u={['done.'+k]:deleteField(),['doneBy.'+k]:deleteField(),['ans.'+k]:deleteField()};
+  if(isM(k)){const li=[...mItems(o,k)].reverse().find(i=>itDone(o,k,i));if(li){u['done.'+itKey(k,li)]=deleteField();u['doneBy.'+itKey(k,li)]=deleteField();if(chkOf(o,k)[li])u['chk.'+k+'.'+li]=deleteField()}}
   if(canManage()){u['conf.'+k]=deleteField();u.hist=arrayUnion(logE('Скасував(ла) крок: '+SK[k][1]));if(k==='back'&&o.status==='done')u.status='active'}
   else{const cid='c'+Date.now().toString(36);u['cm.'+cid]={at:new Date().toISOString(),by:userEmail,t:'Скасував(ла) крок «'+SK[k][1]+'»',k,p:false,sys:true}}
   await mUpd(id,u,'Скасовано: '+SK[k][1])}
@@ -716,15 +763,15 @@ function drawRoute(){
   const live=edit&&orders.find(x=>x.id===edit.id),o=live?{...live,service:draft.service,desc:draft.desc,skip:draft.skip,via:draft.via}:draft,c=current({...o,status:'active'}),mp=masterPlan(o);
   const mine=s=>canManage()||ownerOf(o,s)===((myMember()||{}).name||me);
   $('#f-route').innerHTML=ALL.filter(s=>stepOn(o,s)).map(s=>{const k=s[0],d=doneOf(o,k),isCur=!d&&(k==='design'||(c&&c[0]===k));
-    const items=isM(k)?mp[k]||[]:null,ck=items?chkOf(o,k):{};
-    const ops=items&&items.length?`<div class="ops">${items.map(i=>ck[i]?`<s>${esc(MI[i])}</s> <b>✓${fd(ck[i])}</b>`:esc(MI[i])).join(' · ')}</div>`:'';
+    const items=isM(k)?mItems(o,k):null;
+    const ops=!items?'':live&&isCur&&!d?`<div class="ops wide">${mList(live,k,canActM(live,k))}</div>`:`<div class="ops">${items.map(i=>itDone(o,k,i)?`<s>${esc(MI[i])}</s> <b>✓${fd(itDone(o,k,i))}</b>`:esc(MI[i])).join(' · ')}</div>`;
     const lock=k==='laser'&&!designOk(o)&&!d;
     let right;
     if(d)right=`<span class="acts"><span class="go ok">✓ ${fd(d)}${(o.doneBy||{})[k]?` <small>· ${esc(nameBy((o.doneBy||{})[k]))}</small>`:''}${isPending(o,k)?' · чекає підтвердження':''}</span>${live&&canUndo(o,k)?`<button class="undo" type="button" data-undo="${esc(live.id)}|${k}">↩ Скасувати</button>`:''}</span>`;
     else if(!isCur)right='<span class="go ok">далі</span>';
     else if(!live)right='<span class="go ok">після збереження</span>';
     else if(lock)right='<span class="go ok">чекає затвердження дизайну</span>';
-    else if(isM(k))right=`<span class="go ok">${(o.took||{})[k]?'у роботі з '+fd(o.took[k]):'чекає майстра'} · ${items.filter(i=>ck[i]).length}/${items.length}</span>`;
+    else if(isM(k))right=`<span class="go ok">${items.filter(i=>itDone(o,k,i)).length}/${items.length} · ${esc(ownerOf(o,s)||'майстер')}</span>`;
     else right=mine(s)?`<button class="go" type="button" data-act="${esc(live.id)}|${k}">Так — ${esc(s[3].toLowerCase())}</button>`:`<span class="go ok">чекає: ${esc(ownerOf(o,s)||'не призначено')}</span>`;
     return `<div class="stg ${isCur?'cur':''}"><b>${s[1]}${s[4]==='manager'?' <small class="mute">(менеджер)</small>':''}</b>${right}${ops}</div>`}).join('')||'<p class="note">Позначте послуги — маршрут складеться сам.</p>';
 }
@@ -834,6 +881,11 @@ document.addEventListener('click',e=>{
   const pk=e.target.closest('[data-peek]');if(pk){peek=pk.dataset.peek;renderMine();renderBanner();return}
   const rj=e.target.closest('[data-rej]');if(rj){const bx=document.querySelector(`[data-rejbox="${CSS.escape(rj.dataset.rej+'|'+rj.dataset.k)}"]`);if(bx){bx.hidden=!bx.hidden;return}return}
   const rw=e.target.closest('[data-rejw]');if(rw){const[id,k,w]=rw.dataset.rejw.split('|');return confirmStep(id,k,false,w)}
+  const iy=e.target.closest('[data-iyes]');if(iy){const[id,k,i]=iy.dataset.iyes.split('|');return itemYes(id,k,i)}
+  const ino=e.target.closest('[data-ino]');if(ino){const[id,k]=ino.dataset.ino.split('|'),bx=document.querySelector(`[data-nobox="${CSS.escape(id+'|'+k)}"]`);if(bx){bx.hidden=!bx.hidden;if(!bx.hidden)bx.querySelector('input')?.focus()}return}
+  const nw=e.target.closest('[data-nowhy]');if(nw){const[id,k,i,w]=nw.dataset.nowhy.split('|');return itemNo(id,k,i,w)}
+  const ns=e.target.closest('[data-nosend]');if(ns){const[id,k,i]=ns.dataset.nosend.split('|'),inp=document.querySelector(`[data-noi="${CSS.escape(id+'|'+k)}"]`);return itemNo(id,k,i,inp&&inp.value)}
+  const iu=e.target.closest('[data-iundo]');if(iu){if(!iu.dataset.sure){iu.dataset.sure=1;iu.textContent='Точно?';return}const[id,k,i]=iu.dataset.iundo.split('|');return itemUndo(id,k,i)}
   const tk2=e.target.closest('[data-took]');if(tk2)return mUpd(tk2.dataset.took,{['took.'+tk2.dataset.k]:today()},'Взято в роботу');
   const gv=e.target.closest('[data-give]');if(gv){if(+gv.dataset.left&&!gv.dataset.sure){gv.dataset.sure=1;gv.textContent=`Не відмічено пунктів: ${gv.dataset.left}. Все одно віддати?`;return}return answer(gv.dataset.give,gv.dataset.k,true)}
   const cmb=e.target.closest('[data-cm],[data-cmp]');if(cmb){const[id,k]=(cmb.dataset.cm||cmb.dataset.cmp).split('|');return addCm(id,k,!!cmb.dataset.cmp)}
@@ -853,6 +905,7 @@ document.addEventListener('change',async e=>{const ch=e.target.closest('[data-ch
   const d=e.target.closest('[data-due]');if(!d||!db)return;if(ro()){d.value=d.defaultValue;return}
   try{await updateDoc(oref(d.dataset.due),{['due.'+d.dataset.k]:d.value,upd:new Date().toISOString(),hist:arrayUnion(logE(`Термін «${SK[d.dataset.k][1]}»: ${d.value?fd(d.value):'прибрано'}`))});toast(d.value?'Термін: '+fd(d.value):'Термін прибрано')}catch(err){toast(permMsg(err))}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets();
+  const ni=e.target.closest&&e.target.closest('[data-noi]');if(ni&&e.key==='Enter'){e.preventDefault();const b=ni.parentElement.querySelector('[data-nosend]');b&&b.click();return}
   const ci=e.target.closest&&e.target.closest('[data-cmi]');if(ci&&e.key==='Enter'){e.preventDefault();const[id,k]=ci.dataset.cmi.split('|');addCm(id,k,false)}});
 $('#add').onclick=()=>openOrder(null);
 ['#q','#fMan','#sort'].forEach(s=>$(s).addEventListener('input',renderList));
@@ -1002,7 +1055,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-inst]')&&
   if(e.target.closest('[data-instx]')){try{localStorage.setItem('sich-inst-x','1')}catch{}drawInst()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- auto-update: a newer version on the site reloads the app ---------- */
-const BUILD='20261217-3';
+const BUILD='20261223-1';
 let updBusy=false;
 async function checkUpdate(){if(updBusy||!navigator.onLine)return;updBusy=true;
   try{try{(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
