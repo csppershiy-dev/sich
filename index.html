@@ -36,7 +36,6 @@ p{margin:0 0 12px;max-width:66ch}
 .m-oxide{background:#0b0e13 url("img/oxide.jpg") center/cover no-repeat}
 .m-cera{background:#b2b2b2 url("img/cerakote-photo.jpg") center 45%/cover no-repeat}
 .m-steel{background:repeating-linear-gradient(90deg,#8d959e 0 2px,#7b838c 2px 4px)}
-.m-tune{background:#fff url("img/tuning.jpg") center/contain no-repeat;background-origin:content-box;padding:10px 14px;box-sizing:border-box}
 .m-laser{background:#1d2127 url("img/laser.jpg") 40% 75%/cover no-repeat}
 .m-hand{background:#111 url("img/hand.jpg") center/cover no-repeat}
 .sw.m-gold span{color:#2a1e06;text-shadow:none}
@@ -172,8 +171,7 @@ a.obtn{display:inline-flex;align-items:center;text-decoration:none}
 .tn-links a{flex:none}
 .tn-s{display:none}
 @media(max-width:640px){.tn-l{display:none}.tn-c{text-transform:capitalize}.tn-in{gap:8px}}
-.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-@media(max-width:860px){.cats{grid-template-columns:1fr}}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .cat{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:border-color .2s,transform .2s}
 .cat:hover,.cat:focus-visible{border-color:var(--gold);transform:translateY(-3px);outline:none}
 .cimg{height:clamp(150px,22vw,240px)}
@@ -185,10 +183,26 @@ a.obtn{display:inline-flex;align-items:center;text-decoration:none}
 @media(prefers-reduced-motion:reduce){.cat{transition:none}.cat:hover{transform:none}}
 .m-coat{background:#222 url("img/coat.jpg") center/cover no-repeat}
 .m-metal{background:#111 url("img/metal.jpg") center/cover no-repeat}
-.cat-k{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:16px 28px;padding:24px 28px;flex-wrap:wrap}
-.cat-k .cbody{padding:0;gap:6px;flex:1 1 320px}
-.cat-k .cgo{flex:none;margin:0;padding:13px 22px;border-radius:99px;background:var(--gold);color:#1a1409}
-@media(max-width:860px){.cat-k{padding:20px 22px}}
+.cat-hero{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:stretch}
+.kh-img{position:relative;background:#fff;min-height:400px;overflow:hidden}
+.kh-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4% 5%;box-sizing:border-box}
+.kh-img img+img{opacity:0;animation:khf 16s infinite both}
+.kh-img img:nth-child(3){animation-delay:4s}.kh-img img:nth-child(4){animation-delay:8s}
+@keyframes khf{0%,21%{opacity:0}25%,46%{opacity:1}50%,100%{opacity:0}}
+.kh-cap{position:absolute;left:16px;bottom:14px;display:grid;justify-items:start}
+.kh-cap i{grid-area:1/1;font-style:normal;font-size:13px;font-weight:700;padding:7px 12px;border-radius:99px;background:rgba(20,22,26,.82);color:#fff;white-space:nowrap;opacity:0;animation:khf 16s infinite both}
+.kh-cap i:first-child{animation-name:khb;opacity:1}
+.kh-cap i:nth-child(3){animation-delay:4s}.kh-cap i:nth-child(4){animation-delay:8s}
+@keyframes khb{0%,21%{opacity:1}25%,96%{opacity:0}100%{opacity:1}}
+.cat-hero .cbody{padding:clamp(22px,3vw,40px);gap:10px;justify-content:center}
+.cat-hero h2{font-size:clamp(28px,3.4vw,42px);line-height:1.08}
+.cat-hero .cbody p{font-size:17px;line-height:1.5}
+.kh-tag{align-self:flex-start;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.kh-list{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.kh-list li{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
+.cat-hero .cgo{flex:none;align-self:flex-start;margin-top:10px;padding:14px 24px;border-radius:99px;background:var(--gold);color:#1a1409;font-size:17px}
+@media(max-width:860px){.cats{grid-template-columns:1fr}.cat-hero{grid-template-columns:1fr}.kh-img{min-height:0;aspect-ratio:1200/889}.cat-hero .cbody{padding:20px 22px 24px}.cat-hero .cgo{align-self:stretch;text-align:center}}
+@media(prefers-reduced-motion:reduce){.kh-img img+img,.kh-cap i{animation:none}.kh-img img:nth-child(2),.kh-cap i:nth-child(2){opacity:1}.kh-cap i:first-child{opacity:0}}
 #v-order .back{margin-bottom:22px;background:var(--bg)}
 .m-goldtex{background:#b07e22 url("img/gold.jpg") center/cover no-repeat}
 .cpick{font:inherit;color:inherit;background:transparent;text-align:left;cursor:pointer;width:100%;min-height:52px;position:relative}
@@ -215,7 +229,6 @@ a.obtn{display:inline-flex;align-items:center;text-decoration:none}
       <a href="#konstruktor">Конструктор</a>
       <a href="#coatings">Покриття</a>
       <a href="#metal">Робота з металом</a>
-      <a href="#tuning">Тюнінг</a>
     </div>
     <a class="tn-order" href="#order"><span class="tn-l">Оформити </span><span class="tn-c">замовлення</span></a>
   </div>
@@ -229,16 +242,21 @@ a.obtn{display:inline-flex;align-items:center;text-decoration:none}
         <div class="coin-in"><img class="face" src="img/logo.webp" alt="" width="480" height="480"><img class="face face-b" src="img/logo-gold.webp" alt="" width="480" height="480"></div>
       </div>
       <div><h1>Майстерня «Січ»</h1>
-      <p class="lead">Покриття, робота з металом і тюнінг зброї. Оберіть, що вас цікавить.</p></div>
+      <p class="lead">Покриття та робота з металом. Приміряйте покриття в конструкторі або оберіть розділ.</p></div>
     </div>
   </div></header>
 
   <section class="band"><div class="wrap">
     <div class="cats">
+      <a class="cat cat-hero" href="#konstruktor">
+        <div class="kh-img" aria-hidden="true"><img src="img/kh-0.jpg" alt="" width="1200" height="889"><img src="img/kh-1.jpg" alt="" width="1200" height="889"><img src="img/kh-2.jpg" alt="" width="1200" height="889"><img src="img/kh-3.jpg" alt="" width="1200" height="889">
+          <span class="kh-cap"><i>Заводський вигляд</i><i>Оксидування + золоті деталі</i><i>Cerakote Flat Dark Earth</i><i>Золочення рам 24K</i></span></div>
+        <div class="cbody"><span class="kh-tag">Конструктор</span><h2>Приміряйте покриття на своєму пістолеті</h2>
+          <p>Оберіть модель і подивіться на реальному фото, як вона виглядатиме з оксидуванням, Cerakote, золотом 24K чи гравіюванням. Орієнтовна ціна рахується одразу.</p>
+          <ul class="kh-list"><li>Форт, ПМ, ТТ, АПС, ПСМ</li><li>Понад 100 кольорів Cerakote</li><li>Ціна — одразу</li></ul>
+          <span class="cgo">Відкрити конструктор →</span></div></a>
       <a class="cat" href="#coatings"><div class="cimg m-coat"></div><div class="cbody"><h2>Покриття</h2><p>Оксидування, Cerakote, золочення 24K</p><span class="cgo">Обрати покриття →</span></div></a>
       <a class="cat" href="#metal"><div class="cimg m-metal"></div><div class="cbody"><h2>Робота з металом</h2><p>Лазерне та ручне гравіювання</p><span class="cgo">Дивитися роботи →</span></div></a>
-      <a class="cat" href="#tuning"><div class="cimg m-tune"></div><div class="cbody"><h2>Тюнінг</h2><p>Підбір, наявність та встановлення</p><span class="cgo">Детальніше →</span></div></a>
-      <a class="cat cat-k" href="#konstruktor"><div class="cbody"><h2>Конструктор</h2><p>Приміряйте оксидування, золото чи Cerakote на реальному фото пістолета.</p></div><span class="cgo">Відкрити конструктор →</span></a>
     </div>
   </div></section>
 </div>
@@ -400,7 +418,7 @@ a.obtn{display:inline-flex;align-items:center;text-decoration:none}
           <label class="fl">Телефон або Telegram<input name="contact" required autocomplete="tel" placeholder="+380… або @нік"></label>
         </div>
         <label class="fl">Модель зброї<input name="model" placeholder="Напр. Glock 17, Форт-12, АПС"></label>
-        <fieldset class="fs"><legend>Що зробити</legend><div class="cks"><label class="ck"><input type="checkbox" name="svc" value="oxide"><span>Оксидування</span></label><label class="ck"><input type="checkbox" name="svc" value="cerakote"><span>Cerakote</span></label><label class="ck"><input type="checkbox" name="svc" value="gold"><span>Золочення 24K</span></label><label class="ck"><input type="checkbox" name="svc" value="laser"><span>Лазерне гравіювання</span></label><label class="ck"><input type="checkbox" name="svc" value="hand"><span>Ручне гравіювання</span></label><label class="ck"><input type="checkbox" name="svc" value="tuning"><span>Тюнінг</span></label></div></fieldset>
+        <fieldset class="fs"><legend>Що зробити</legend><div class="cks"><label class="ck"><input type="checkbox" name="svc" value="oxide"><span>Оксидування</span></label><label class="ck"><input type="checkbox" name="svc" value="cerakote"><span>Cerakote</span></label><label class="ck"><input type="checkbox" name="svc" value="gold"><span>Золочення 24K</span></label><label class="ck"><input type="checkbox" name="svc" value="laser"><span>Лазерне гравіювання</span></label><label class="ck"><input type="checkbox" name="svc" value="hand"><span>Ручне гравіювання</span></label></div></fieldset>
         <div class="fl" id="ocolors" hidden>Кольори Cerakote<div class="ocl" id="ocl"></div></div>
         <label class="fl">Побажання<textarea name="note" rows="3" placeholder="Колір Cerakote (напр. H-146), візерунок, деталі, які покрити…"></textarea></label>
         <fieldset class="fs"><legend>Отримання</legend><div class="cks">
@@ -522,27 +540,15 @@ a.obtn{display:inline-flex;align-items:center;text-decoration:none}
   <div class="cta"><p>Надішліть фото зброї та ідею — підготуємо ескіз.</p><a href="#order-hand">Оформити замовлення</a></div>
 </div></section>
 
-<!-- ТЮНІНГ -->
-<section class="view band" id="v-tuning"><div class="wrap">
-  <a class="back" href="#home">← На головну</a>
-  <div class="dhead"><div><h1>Тюнінг зброї</h1><p>Підбираємо тюнінг під вашу модель, пропонуємо те, що є в наявності, і встановлюємо в майстерні.</p></div><div class="sw m-tune"></div></div>
-  <div class="cards">
-    <article class="card"><h3>Підбір на ринку</h3><p>Знайдемо деталі та аксесуари під вашу модель і завдання.</p><div class="meta"><span>Ціна<b>за запитом</b></span></div></article>
-    <article class="card"><h3>У наявності</h3><p>Деталі, які можна поставити одразу.</p><div class="meta"><span>Ціна<b>за запитом</b></span></div></article>
-    <article class="card"><h3>Встановлення</h3><p>Встановимо, налаштуємо та перевіримо роботу.</p><div class="meta"><span>Ціна<b>за запитом</b></span></div></article>
-  </div>
-  <div class="cta"><p>Напишіть модель зброї — підберемо варіанти.</p><a href="#order-tuning">Оформити замовлення</a></div>
-</div></section>
-
 <footer class="band"><div class="wrap">
-  <p>Майстерня «Січ» — покриття, гравіювання та тюнінг зброї. <a href="#order">Залиште заявку</a> — розрахуємо ваше замовлення.</p>
+  <p>Майстерня «Січ» — покриття та гравіювання зброї. <a href="#order">Залиште заявку</a> — розрахуємо ваше замовлення.</p>
   <p class="fcont" id="fcont" hidden></p>
 </div></footer>
 
 <script>
 {
-  const views=['home','konstruktor','coatings','metal','order','oxide','cerakote','gold','laser','hand','tuning'];
-  const parent={konstruktor:'konstruktor',oxide:'coatings',cerakote:'coatings',gold:'coatings',laser:'metal',hand:'metal',tuning:'tuning',coatings:'coatings',metal:'metal',order:'order'};
+  const views=['home','konstruktor','coatings','metal','order','oxide','cerakote','gold','laser','hand'];
+  const parent={konstruktor:'konstruktor',oxide:'coatings',cerakote:'coatings',gold:'coatings',laser:'metal',hand:'metal',coatings:'coatings',metal:'metal',order:'order'};
   const show=()=>{
     let h=location.hash.slice(1), pre=null;
     if(h.startsWith('order-')){pre=h.slice(6); h='order';}
@@ -555,7 +561,7 @@ a.obtn{display:inline-flex;align-items:center;text-decoration:none}
     const cur=parent[h]||'';
     document.querySelectorAll('.tn-links a,.tn-order').forEach(a=>a.classList.toggle('cur',a.getAttribute('href').slice(1).split('-')[0]===cur));
     const t=document.querySelector('#v-'+h+' h1');
-    document.title=(h==='home'?'Майстерня «Січ» — покриття, гравіювання, тюнінг зброї':(t?t.textContent:'')+' — Січ');
+    document.title=(h==='home'?'Майстерня «Січ» — покриття та гравіювання зброї':(t?t.textContent:'')+' — Січ');
   };
   window.addEventListener('hashchange',show);
   show();
@@ -576,7 +582,7 @@ const CONTACT={tel:'',wa:'',mail:''};
 })();
 (function(){
   const f=document.getElementById('oform'); if(!f) return;
-  const names={oxide:'Оксидування',cerakote:'Cerakote',gold:'Золочення 24K',laser:'Лазерне гравіювання',hand:'Ручне гравіювання',tuning:'Тюнінг'};
+  const names={oxide:'Оксидування',cerakote:'Cerakote',gold:'Золочення 24K',laser:'Лазерне гравіювання',hand:'Ручне гравіювання'};
   f.addEventListener('submit',e=>{
     e.preventDefault();
     const d=new FormData(f), name=(d.get('name')||'').trim(), contact=(d.get('contact')||'').trim();
