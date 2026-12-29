@@ -220,6 +220,29 @@ a.obtn{display:inline-flex;align-items:center;text-decoration:none}
 .ocl i{width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(127,127,127,.4)}
 .ocl button{font:inherit;border:0;background:transparent;color:var(--mute);cursor:pointer;font-size:16px;line-height:1;padding:2px 4px;min-width:28px;min-height:28px}
 </style>
+<!-- Meta Pixel: «Майстерня Січ, сайт» 1817473459537568 (кабінет MS-777). Без імен, телефонів і моделей зброї. -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1817473459537568');
+fbq('track', 'PageView');
+
+// Відкрили конструктор (один раз за візит сторінки)
+(function () {
+  var sent = false;
+  function check() {
+    if (!sent && location.hash.indexOf('#konstruktor') === 0) {
+      sent = true;
+      fbq('track', 'ViewContent', { content_name: 'konstruktor' });
+    }
+  }
+  window.addEventListener('hashchange', check);
+  check();
+})();
+</script>
 </head>
 <body>
 <nav class="topnav" aria-label="Розділи">
@@ -593,6 +616,8 @@ const CONTACT={tel:'',wa:'',mail:''};
     const t=['Заявка — Майстерня «Січ»','Ім’я: '+name,'Контакт: '+contact,'Модель: '+((d.get('model')||'').trim()||'не вказано'),'Послуги: '+svc,(cols?'Кольори Cerakote: '+cols:''),'Отримання: '+d.get('get'),'Побажання: '+((d.get('note')||'').trim()||'—')].filter(Boolean).join('\n');
     document.getElementById('otext').textContent=t;window.__sendLinks(t);
     const done=document.getElementById('odone'); done.hidden=false; done.scrollIntoView({block:'nearest'});
+    /* Meta Pixel: заявка заповнена й сформована — один Lead за візит, без даних клієнта */
+    if (window.fbq && !window.__leadSent) { window.__leadSent = true; fbq('track', 'Lead'); }
   });
   document.getElementById('ocopy').addEventListener('click',async e=>{
     const t=document.getElementById('otext').textContent;
