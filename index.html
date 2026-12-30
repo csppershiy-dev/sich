@@ -357,6 +357,7 @@ fbq('track', 'PageView');
 .k-total{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:700;border-top:1px solid var(--line);padding-top:8px}
 .k-total b{font-size:22px;color:var(--ink);white-space:nowrap}
 .k-warn{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--mute)}
+.k-cpr{margin:10px 0 0;font-size:14px;line-height:1.45;font-weight:600}
 .k-warn:first-child{margin:0}
 .k-warn b{color:var(--ink)}
 .k-go{min-height:50px;padding:0 24px;border:0;border-radius:99px;background:var(--gold);color:#1a1409;font:800 16px Manrope,system-ui,sans-serif;cursor:pointer}
@@ -406,7 +407,7 @@ fbq('track', 'PageView');
   <div style="margin-top:26px">
   <div class="tiles">
         <a class="tile" href="#oxide"><div class="img m-oxide"></div><div class="body"><h3>Оксидування</h3><p>Гаряче воронування: глибокий чорний колір і захист від корозії</p><div class="go"><b>від 6 000 ₴</b><span>Детальніше →</span></div></div></a>
-        <a class="tile" href="#cerakote"><div class="img m-cera"></div><div class="body"><h3>Cerakote</h3><p>Полімер-керамічне покриття, будь-який колір, дрібні деталі</p><div class="go"><b>від 6 000 ₴</b><span>Детальніше →</span></div></div></a>
+        <a class="tile" href="#cerakote"><div class="img m-cera"></div><div class="body"><h3>Cerakote</h3><p>Полімер-керамічне покриття, будь-який колір, дрібні деталі</p><div class="go"><b>від 3 000 ₴</b><span>Детальніше →</span></div></div></a>
         <a class="tile" href="#gold"><div class="img m-gold"></div><div class="body"><h3>Золочення 24K</h3><p>Гальванічне золото з дзеркальною поліровкою</p><div class="go"><b>від 7 000 ₴</b><span>Детальніше →</span></div></div></a>
       </div>
   </div>
@@ -520,7 +521,7 @@ fbq('track', 'PageView');
     <div class="selact"><button type="button" class="selclr" id="selclr">Очистити</button><a class="selgo" href="#order-cerakote">Оформити замовлення</a></div>
   </div>
   <div class="cards">
-    <article class="card"><h3>Однотонне покриття</h3><p>Один колір на деталь або весь комплект.</p><div class="meta"><span>Ціна<b>від 6 000 ₴</b></span></div></article>
+    <article class="card"><h3>Однотонне покриття</h3><p>Один колір на деталь або весь комплект.</p><div class="meta"><span>Верхня рама<b>від 3 000 ₴</b></span><span>Нижня рама<b>від 3 000 ₴</b></span></div></article>
     <article class="card"><h3>Камуфляж і схеми</h3><p>Кілька кольорів, малюнок за вашим вибором.</p><div class="meta"><span>Ціна<b>за запитом</b></span></div></article>
     <article class="card"><h3>Дрібні деталі</h3><p>Рукоятки, накладки, органи керування та інші дрібні деталі окремо.</p><div class="meta"><span>Ціна<b>за запитом</b></span></div></article>
   </div>
@@ -672,7 +673,7 @@ const MODELS=[
  {id:'tt',n:'ТТ',thumb:'img/k-tt.jpg?v=1',img:'img/tt.jpg?v=1',lab:'img/tt-lab.png?v=1',ready:true,zones:{slide:[[380,180],[1180,180],[1180,275],[380,275]],frame:[[370,312],[800,312],[800,380],[370,380]]},area:{slide:12,frame:5}},
  {id:'aps',n:'АПС',thumb:'img/k-aps.jpg?v=1',img:'img/aps.jpg?v=1',lab:'img/aps-lab.png?v=1',ready:true,zones:{slide:[[350,205],[1085,205],[1085,290],[350,290]],frame:[[360,310],[1040,310],[1040,352],[360,352]]},area:{slide:14,frame:6}},
  {id:'psm',n:'ПСМ',thumb:'img/k-psm.jpg?v=1',img:'img/psm.jpg?v=1',lab:'img/psm-lab.png?v=1',ready:true,zones:{slide:[[150,235],[1035,235],[1035,345],[150,345]],frame:[[760,385],[1380,385],[1380,450],[760,450]]},area:{slide:10,frame:4}}];
-const PARTS=[{k:'slide',id:1,n:'Верхня рама (затвор)',s:'Затвор'},{k:'frame',id:2,n:'Нижня рама',s:'Рама'},{k:'grip',id:3,n:'Рукоятка',s:'Рукоятка'},{k:'small',id:4,n:'Дрібні деталі',s:'Дрібні деталі'}];
+const PARTS=[{k:'slide',id:1,n:'Верхня рама (затвор)',s:'Верхня рама'},{k:'frame',id:2,n:'Нижня рама',s:'Нижня рама'},{k:'grip',id:3,n:'Рукоятка',s:'Рукоятка'},{k:'small',id:4,n:'Дрібні деталі',s:'Дрібні деталі'}];
 const OX=[{id:'oxg',n:'Гаряче оксидування',d:'Глибокий чорний колір, рівний блиск',c:'#15181d'}];
 const GOLDC='linear-gradient(135deg,#fff3c4,#d6a640 45%,#7a5413)';
 const GV=[{id:'acc',n:'Дрібні деталі',d:'Курок, спуск, запобіжник, затворна затримка, целик, мушка, гвинти',p:['small']},{id:'frames',n:'Золочення рам',d:'Затворна й нижня рама; ціна залежить від розміру рами',p:['slide','frame']},{id:'full',n:'Рами й дрібні деталі',d:'Обидва пакети разом — увесь метал у золоті',p:['slide','frame','small']}];
@@ -684,7 +685,7 @@ document.querySelectorAll('#v-cerakote .fam').forEach(f=>{const h=f.querySelecto
 if(!POP.length)[['H-146','Graphite Black','#37393b'],['H-190','Armor Black','#1c1d1f'],['H-265','Flat Dark Earth','#8a7356'],['H-236','O.D. Green','#4c5232']].forEach(e=>{CMAP[e[0]]=e;POP.push(e);});
 const NCOL=Object.keys(CMAP).length;
 /* Орієнтовні ціни конструктора — мінімальні ціни з прайсу на сайті. Міняти тут. */
-const PRICE={ox:6000,cera:6000,goldSmall:7000,goldFrames:20000,laserCm2:300,giftCm2:15};
+const PRICE={ox:6000,ceraSlide:3000,ceraFrame:3000,ceraGrip:null,goldSmall:7000,goldFrames:20000,laserCm2:300,giftCm2:15};
 const st={oxSel:false,model:null,tab:'ox',cpart:'slide',more:false,q:'',fin:{slide:'oxg',frame:'oxg',grip:'orig',small:'oxg'},pat:'none',zone:'slide',ecol:'auto',text:'Січ',font:'classic'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -857,7 +858,10 @@ function setMetal(k,v){const m=curModel();if(k==='frame'&&m&&m.poly&&!v.startsWi
 const metalParts=()=>{const m=curModel();return m&&m.poly?['slide','small']:['slide','frame','small'];};
 function priceLines(){const f=st.fin,m=curModel()||{},L=[];
   if(st.oxSel&&metalParts().some(k=>f[k]==='oxg'))L.push(['Гаряче оксидування',PRICE.ox]);
-  if(PARTS.some(p=>String(f[p.k]).startsWith('c:')))L.push(['Cerakote',PRICE.cera]);
+  const isC=k=>String(f[k]).startsWith('c:');
+  if(isC('slide'))L.push(['Cerakote — верхня рама',PRICE.ceraSlide]);
+  if(isC('frame'))L.push(['Cerakote — нижня рама',PRICE.ceraFrame]);
+  if(isC('grip')&&!m.nogrip)L.push(['Cerakote — рукоятка',PRICE.ceraGrip]);
   const gf=f.slide==='gold'||f.frame==='gold';
   if(gf)L.push(['Золочення рам',PRICE.goldFrames]);
   if(f.small==='gold')L.push(['Золочення дрібних деталей',PRICE.goldSmall]);
@@ -866,8 +870,8 @@ function priceLines(){const f=st.fin,m=curModel()||{},L=[];
   return L;}
 const uah=n=>n.toLocaleString('uk-UA')+' ₴';
 function priceHTML(){const L=priceLines();if(!L.length)return '<p class="k-warn">Оберіть покриття або гравіювання — тут з’явиться орієнтовна ціна.</p>';
-  const t=L.reduce((a,x)=>a+x[1],0);
-  return `<ul>${L.map(([n,v])=>`<li><span>${esc(n)}</span><b>${v?'від '+uah(v):'у подарунок'}</b></li>`).join('')}</ul>
+  const t=L.reduce((a,x)=>a+(x[1]||0),0);
+  return `<ul>${L.map(([n,v])=>`<li><span>${esc(n)}</span><b>${v==null?'ціну уточнимо':v?'від '+uah(v):'у подарунок'}</b></li>`).join('')}</ul>
   <p class="k-total"><span>Орієнтовно</span><b>від ${uah(t)}</b></p>
   <p class="k-warn"><b>Це орієнтовна ціна, не остаточна.</b> Вона залежить від стану зброї, а також від кількості правок і додаткових робіт, які знадобляться під час роботи. Точну ціну назвемо після огляду.</p>`;}
 function rows(){const m=curModel(),r=[['Модель',m?m.n:'—'],...PARTS.filter(p=>!(p.k==='grip'&&m&&m.nogrip)).map(p=>[p.n,finName(st.fin[p.k])])];
@@ -890,6 +894,7 @@ function panel(){
     if(m.nogrip&&st.cpart==='grip')st.cpart='slide';
     const k=st.cpart,cur=f[k],none=(k==='grip'||(k==='frame'&&m.poly))?'orig':'oxg',p=PARTS.find(x=>x.k===k);
     h=`<div class="k-seg">${['slide','frame','grip'].filter(x=>!(x==='grip'&&m.nogrip)).map(x=>{const v=f[x];return `<button type="button" data-cpart="${x}" aria-pressed="${k===x}"><i style="--c:${v.startsWith('c:')?cera(v)[2]:v==='gold'?GOLDC:'#15181d'}"></i>${PARTS.find(y=>y.k===x).s}</button>`;}).join('')}</div>
+    <p class="k-cpr">Фарбування Cerakote: верхня рама — від ${uah(PRICE.ceraSlide)}, нижня рама — від ${uah(PRICE.ceraFrame)}. Можна одну раму або обидві.</p>
     <div class="k-part" style="margin-top:10px"><h4>${p.n}<span>${esc(cur.startsWith('c:')?cera(cur)[0]+' '+cera(cur)[1]:'без Cerakote')}</span></h4>
       <p class="k-fam">Популярні</p>
       <div class="k-sws"><button class="k-sw none" type="button" data-cp="${k}" data-cv="${none}" aria-pressed="${!cur.startsWith('c:')}" aria-label="Без Cerakote" title="Без Cerakote"></button>${POP.map(e=>sw(k,e)).join('')}</div>
@@ -934,7 +939,7 @@ function toOrder(){
     const v=Object.values(st.fin),svc={oxide:st.oxSel&&metalParts().some(k=>st.fin[k]==='oxg'),cerakote:v.some(x=>x.startsWith('c:')),gold:v.includes('gold'),laser:st.pat!=='none'};
     f.querySelectorAll('input[name=svc]').forEach(c=>{if(svc[c.value])c.checked=true;});
     const m=f.querySelector('[name=model]');if(m&&!m.value.trim())m.value=curModel()?curModel().n:'';
-    const n=f.querySelector('[name=note]');if(n){const pl=priceLines(),pt=pl.reduce((a,x)=>a+x[1],0),t='З конструктора:\n'+rows().map(([a,b])=>a+': '+b).join('\n')+(pl.length?'\nОрієнтовна ціна: від '+uah(pt)+' (остаточна — після огляду)':'');n.value=n.value.replace(/З конструктора:[\s\S]*?(\n\n|$)/,'').trim();n.value=t+(n.value?'\n\n'+n.value:'');n.rows=Math.max(n.rows,9);}
+    const n=f.querySelector('[name=note]');if(n){const pl=priceLines(),pt=pl.reduce((a,x)=>a+(x[1]||0),0),t='З конструктора:\n'+rows().map(([a,b])=>a+': '+b).join('\n')+(pl.length?'\nОрієнтовна ціна: від '+uah(pt)+' (остаточна — після огляду)':'');n.value=n.value.replace(/З конструктора:[\s\S]*?(\n\n|$)/,'').trim();n.value=t+(n.value?'\n\n'+n.value:'');n.rows=Math.max(n.rows,9);}
   }
   location.hash='order';
 }
